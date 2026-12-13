@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "elara-writer-qa": {
+      "type": "http",
+      "url": "https://write.elara-cortex.com/_api/mcp"
+    }
+  }
+}

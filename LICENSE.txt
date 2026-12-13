@@ -1,0 +1,1 @@
+Copyright ELARA·CORTEX. All rights reserved. This package supplies writing workflow guidance and connection configuration for use with the Elara service. It does not grant a licence to distribute the service implementation, scoring catalogue or supplied brand artwork as a separate product. Service terms: https://write.elara-cortex.com/terms
