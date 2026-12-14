@@ -3,7 +3,7 @@
   "name": "com.elara-cortex.write/elara-writer",
   "title": "Elara Shakespeare QA",
   "description": "Writing review that checks a rewrite against its source for changed dates, numbers and claims.",
-  "version": "10.1.11",
+  "version": "10.1.12",
   "websiteUrl": "https://write.elara-cortex.com",
   "repository": {
     "url": "https://github.com/kgomotsok177-max/elara-writer-qa",
