@@ -1,6 +1,6 @@
 ---
 name: evidence-led-writing
-description: Use when the author requests substantive drafting, editing, humanising, persuasive writing, source or revision comparison, argument checking, manuscript continuity, or review of proposals, reports, letters, academic, legal or product documentation. Keep facts, qualifications and author voice visible. Do not use for unrelated tasks or detector evasion.
+description: Use for any writing request, from a short note or email to substantive drafting, including editing, tightening, humanising, persuasive writing, comparing a revision with its original for a changed date, number, condition or certainty, argument checking, manuscript continuity, or review of proposals, reports, letters, academic, legal or product documentation. Keep facts, qualifications and author voice visible. Do not use for unrelated tasks or detector evasion.
 ---
 
 # Elara Shakespeare QA: Tier 1 writing
