@@ -1,9 +1,9 @@
 {
   "name": "elara-writer-qa",
-  "version": "10.1.18",
-  "description": "A writing assistant to rewrite essays, get feedback on a report, proposal or manuscript, and compare a draft with its original. Elara checks your text against the evidence you supply. For example, it flags a revision that turns a possible delivery into a promise, or that changes a date or quantity. It cannot verify truth or certify legal correctness.",
+  "version": "10.1.20",
+  "description": "A writing assistant to rewrite essays, get feedback on a report, proposal or manuscript, and compare a draft with its original. Elara Shakespeare QA checks your text against the evidence you supply. For example, it flags a revision that turns a possible delivery into a promise, or that changes a date or quantity.",
   "author": {
-    "name": "ELARA·CORTEX",
+    "name": "ELARA-CORTEX",
     "email": "hello@elara-cortex.com",
     "url": "https://www.elara-cortex.com/"
   },
