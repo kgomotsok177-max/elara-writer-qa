@@ -10,7 +10,7 @@
       "name": "elara-writer-qa",
       "source": "./",
       "description": "A writing assistant to rewrite essays, get feedback on a report, proposal or manuscript, and compare a draft with its original. Elara checks your text against the evidence you supply. For example, it flags a revision that turns a possible delivery into a promise, or that changes a date or quantity. It cannot verify truth or certify legal correctness.",
-      "version": "10.1.17"
+      "version": "10.1.18"
     }
   ]
 }

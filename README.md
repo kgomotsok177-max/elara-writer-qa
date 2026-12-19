@@ -2,7 +2,7 @@
 
 A writing assistant to rewrite essays, get feedback on a report, proposal or manuscript, and compare a draft with its original. Elara checks your text against the evidence you supply. For example, it flags a revision that turns a possible delivery into a promise, or that changes a date or quantity. It cannot verify truth or certify legal correctness.
 
-This repository lets Claude Code and Gemini CLI find and connect to the hosted Elara service. It contains only connection settings, instructions and an icon. No local program is installed, and no credential is stored here, because the service runs at https://write.elara-cortex.com/ and you sign in there.
+This repository lets Claude Code and Gemini CLI find and connect to the hosted Elara service. It contains connection settings, instructions, an icon and, for Claude Code, one small prompt hook (below). No credential is stored here, because the service runs at https://write.elara-cortex.com/ and you sign in there.
 
 ## Install in Claude Code
 
@@ -21,6 +21,12 @@ On older versions of Claude Code, run these two commands instead:
 ```
 
 Then type `/mcp`, choose elara-writer-qa and select the sign-in option. Your browser opens the Elara sign-in page; when you finish, Claude Code connects.
+
+## The Claude Code prompt hook
+
+Claude Code often rewrites short text itself even when Elara is installed. The plugin therefore includes `hooks/writing_request.sh`, a Bash script that runs when you send a prompt. It reads only the prompt text. When the prompt asks to improve, polish, tighten, rewrite, edit or proofread prose, and mentions no code, it adds one line of context asking Claude to send the text to Elara's `refine_writing`. Otherwise it does nothing. It never blocks a prompt, sends nothing anywhere and stores nothing. Each `refine_writing` call uses your Elara allowance, and Claude Code asks your permission before the first call.
+
+To switch the hook off, set the environment variable `ELARA_WRITER_HOOK=off` before starting Claude Code, or disable the plugin.
 
 ## Install in Gemini CLI
 
@@ -41,6 +47,7 @@ Gemini CLI reads `gemini-extension.json` for the connection and `GEMINI.md` for 
 | `gemini-extension.json`, `GEMINI.md` | Gemini CLI extension |
 | `.claude-plugin/`, `.mcp.json` | Claude Code plugin and marketplace entry |
 | `skills/` | Writing instructions the assistant loads before drafting |
+| `hooks/` | Claude Code prompt hook that points prose-editing requests at Elara |
 | `assets/icon.png` | Icon |
 
 ## Plans and support
