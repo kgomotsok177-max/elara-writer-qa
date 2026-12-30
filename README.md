@@ -24,7 +24,7 @@ Then type `/mcp`, choose elara-writer-qa and select the sign-in option. Your bro
 
 ## The Claude Code prompt hook
 
-Claude Code often rewrites short text itself even when Elara Shakespeare QA is installed. The plugin therefore includes `hooks/writing_request.sh`, a Bash script that runs when you send a prompt. It reads only the prompt text. When the prompt asks to improve, polish, tighten, rewrite, edit or proofread prose, and mentions no code, it adds one line of context asking Claude to send the text to the `refine_writing` tool of Elara Shakespeare QA. Otherwise it does nothing. It never blocks a prompt, sends nothing anywhere and stores nothing. Each `refine_writing` call uses your Elara Shakespeare QA allowance, and Claude Code asks your permission before the first call.
+The assistant does the writing, and Elara Shakespeare QA guides it and checks facts. The plugin includes `hooks/writing_request.sh`, a Bash script that runs when you send a prompt. It reads only the prompt text. When the prompt asks to improve, polish, tighten, rewrite, edit or proofread prose, and mentions no code, it adds one line of context asking Claude to follow the bundled writing guide and to compare an edit that carries facts with its original once. Otherwise it does nothing. It never blocks a prompt, sends nothing anywhere and stores nothing. Each comparison uses one writing check from your allowance. A hosted rewrite runs only when you ask for one.
 
 To switch the hook off, set the environment variable `ELARA_WRITER_HOOK=off` before starting Claude Code, or disable the plugin.
 
@@ -47,7 +47,8 @@ Gemini CLI reads `gemini-extension.json` for the connection and `GEMINI.md` for 
 | `gemini-extension.json`, `GEMINI.md` | Gemini CLI extension |
 | `.claude-plugin/`, `.mcp.json` | Claude Code plugin and marketplace entry |
 | `skills/` | Writing instructions the assistant loads before drafting |
-| `hooks/` | Claude Code prompt hook that points prose-editing requests at Elara Shakespeare QA |
+| `hooks/` | Claude Code prompt hook that points prose-editing requests at the writing guide |
+| `tests/` | Regression test for the shipped instructions and hook |
 | `assets/icon.png` | Icon |
 
 ## Plans and support
