@@ -30,10 +30,10 @@ On edits that the author of the code has not seen: at least 90% of replaced figu
 
 ## Limits
 
-Not reported: a changed word, name or condition; a period such as "a week" that became "a month"; a fraction or a clock time in words; two figures that changed places; a figure broken over two lines.
+Not reported: a changed word, name or condition; a period such as "a week" that became "a month"; a fraction in words; most clock times in words, such as "a quarter past seven"; "a dozen" that became "two dozen"; a date that starts with a small "may" or "march", unless "on" or "by" stands before it; two figures that changed places; a figure broken over two lines.
 
 A value that also stands on the other side of another changed passage counts as moved. So a table in which every row goes up by one row's step can stay silent, or show a pair from two rows.
 
-Reported although it is not an amount: a version number, and part of a telephone number. Flagged by mistake: units it does not convert, such as hectares and square metres, or amperes and milliamperes.
+Reported although it is not an amount: a version number, and part of a telephone number. Flagged by mistake: an equal value in units it does not convert, such as hectares and square metres, 3 hours and 20 minutes and 200 minutes, or 0.5 percentage points and 50 basis points.
 
 Graphify held no Python for this repository, so there were no callers to check. The spec was written by hand, not with the Spec Kit commands.
