@@ -30,11 +30,12 @@ hooks/writing_request.sh        prompt hook
 examples/                       the two texts shown in the README
 tests/run.sh                    everything, one command
 tests/hook_prompts.tsv          prompts and the expected answer
-tests/heldout.jsonl             test set written by someone who has not seen the check
+tests/unseen-*.jsonl            test sets written by someone who had not seen the check
 ```
 
 ## Results
 
-- Unseen sets: see `tests/README.md`. SC-002 asked for 90% caught and at most 10% false alarms. One list could not do both: 58 of 60 caught came with 15 of 60 false alarms. Findings are therefore split. The list shown to the writer has 2 false alarms in 60 and holds 45 of the 60 changes; 13 more go to the assistant to settle.
+- Unseen sets: see `tests/README.md`. SC-002, 90% caught and at most 10% false alarms, is not met: the fourth set's first score is 53 of 60 caught and 12 of 60 faithful edits listed as changed.
+- SC-004: two rounds of five reviewers, none would star it. The wow score rose from 2 or 3 to 4 or 5 of 10. Four of five named the licence in the second round. The round of twenty waits for the owner's decision on it.
 - An independent reviewer on another model found nine faults in the first build, among them a lost minus sign, a slow run on very long files and a crash on absurd input. Seven were fixed, each important one with a test. Left open: a figure written with a wrong space, such as `R1 2500`, is shown cut short.
 - Not tested: a hook firing in a signed-in Claude Code session. Claude Code loads the plugin and names both hooks, and the record it sends was simulated in the tests.

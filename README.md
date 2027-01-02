@@ -48,16 +48,18 @@ Before version 2.1.275 of Claude Code, use two commands: `/plugin marketplace ad
 
 ## How often is it right?
 
-On 120 edits written by a model that had never seen the check, and opened only after the code was frozen:
+We asked a model that had never seen the check to write 120 edits, and scored them once:
 
 | | Listed as changed | Worth a look | Nothing listed |
 |---|---|---|---|
-| 60 edits that changed one fact | 45 | 13 | 2 missed |
-| 60 faithful edits that changed nothing | 2 | 13 | 45 |
+| 60 edits that changed one fact | 44 | 9 | 7 missed |
+| 60 faithful edits that changed nothing | 12 | 9 | 39 |
 
-So it catches 58 of 60. Inside Claude Code you are shown the first column only: Claude reads the "worth a look" passages and restores any meaning that was lost. Both misses had the same cause, "do not need to" turned into "need to".
+We then fixed the number formats it had misread, such as `10k` for 10,000. On the same edits it now lists 42 and 11 of the changed facts, misses 7, and lists 5 and 10 of the faithful ones. Treat the table as the fair measure, because those fixes were made after seeing the answers.
 
-Repeat the count, and see every mistake, with `python3 tests/score.py tests/unseen-3.jsonl --show`. The [test notes](tests/README.md) give the scores of two earlier sets, which were worse. The sets are short, made up and in English.
+Expect it to find most slips and to raise some false alarms. The misses include two figures that swapped places inside a rewritten sentence, and changes that only a reader would notice. Inside Claude Code you are shown the "changed" list, and Claude reads the "worth a look" passages.
+
+See every mistake with `python3 tests/score.py tests/unseen-4.jsonl --show`. The [test notes](tests/README.md) give the scores of all four sets.
 
 ## What it cannot see, and what the hosted service adds
 

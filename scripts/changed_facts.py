@@ -29,7 +29,7 @@ SCALE = {"hundred": 1e2, "thousand": 1e3, "k": 1e3, "million": 1e6, "mn": 1e6, "
 CURRENCY = {"r": "ZAR", "zar": "ZAR", "rand": "ZAR", "rands": "ZAR", "$": "$", "us$": "USD", "usd": "USD", "n$": "NAD", "a$": "AUD", "c$": "CAD",
             "€": "EUR", "eur": "EUR", "euro": "EUR", "euros": "EUR", "£": "GBP", "gbp": "GBP", "pounds": "GBP", "₹": "INR", "inr": "INR",
             "rs": "INR", "rs.": "INR", "rupees": "INR", "¥": "JPY", "dollars": "$", "ksh": "KES", "kes": "KES", "₦": "NGN", "ngn": "NGN", "chf": "CHF", "yen": "JPY", "jpy": "JPY", "yuan": "CNY", "naira": "NGN", "shillings": "KES", "francs": "CHF", "kroner": "KR", "kronor": "KR", "krona": "KR", "krone": "KR", "kr": "KR", "sek": "KR", "nok": "KR", "dkk": "KR", "pesos": "PESO", "reais": "BRL", "brl": "BRL", "r$": "BRL", "aed": "AED", "sgd": "SGD", "s$": "SGD", "hk$": "HKD", "zł": "PLN", "pln": "PLN", "won": "KRW", "₩": "KRW", "baht": "THB", "฿": "THB"}
-UNITS = ("working day|business day|calendar day|day|week|fortnight|month|year|hour|minute|second|kilometre|kilometer|metre|meter|mile|gram|litre|liter|"
+UNITS = ("square metre|square meter|square foot|square feet|millisecond|microsecond|working day|business day|calendar day|day|week|fortnight|month|year|hour|minute|second|kilometre|kilometer|metre|meter|mile|gram|litre|liter|"
          "tonne|ton|point|page|word|copy|copies|unit|seat|person|people|trip|session|night")
 TECH = r"(?-i:MB/s|Mb/s|GB/s|Gb/s|KB/s|kB/s|Mbps|Gbps|kbps|KiB|MiB|GiB|TiB|kB|KB|MB|GB|TB|PB|Kb|Mb|Gb|ms|µs|us|ns|secs?|s|mins?|hrs?|h|px|rem|em|pt|°C|°F|kWh|kW|MW|W|V|mA|Hz|kHz|MHz|GHz|rpm|rps|qps|cm|mm|km|m|mg|µg|mcg|kg|g|mL|ml|L|dB)(?![\w/])"
 WORDNUM = r"(?:(?:%s|%s|hundred|thousand|million|billion)(?:[ -]|\b)(?:and )?)+" % ("|".join(sorted(ONES, key=len, reverse=True)), "|".join(TENS))
@@ -56,7 +56,7 @@ TOKEN = re.compile(r"""
  |(?P<wmoney>(?P<n3>%(WORDNUM)s)\s?(?P<c3>%(CUR_POST)s)(?!\w))
  |(?P<quarter>\bQ[1-4]\b|\b(?:first|second|third|fourth)\ quarter\b)
  |(?P<version>\bv?\d+(?:\.\d+){2,}\b)
- |(?P<num>(?P<nn>%(NUM)s)(?:[ ](?P<g3>thousand|million|billion|lakh|crore)\b)?(?:[ -]?(?:(?P<u1>(?:%(UNITS)s)s?)\b|(?P<u3>%(TECH)s)))?)
+ |(?P<num>(?P<nn>%(NUM)s)(?:[ ](?P<g3>thousand|million|billion|lakh|crore)\b|(?P<g4>(?-i:k))\b)?(?:[ -]?(?:(?P<u1>(?:%(UNITS)s)s?)\b|(?P<u3>%(TECH)s)))?)
  |(?P<word>\b(?P<wn>%(WORDNUM)s)(?:[ -]?(?P<u2>(?:%(UNITS)s)s?)\b)?)
  |(?P<wday>\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b)
 """ % globals(), re.I | re.X)
@@ -68,7 +68,7 @@ SPAN = r"(?! ?(?:\d+|%s) (?:%s))(?= ?\W?\d)" % ("|".join(list(ONES) + list(TENS)
 CLASSES = [
     ("optional", r"optional|(?:not|n['’]t) (?:requires?|required|obliged|obligatory|mandatory|compulsory|necessary|need(?:ed)?)(?: to)?|no obligation|need not"),
     ("at least", r"no (?:less|fewer) than|not (?:less|fewer) than|at least|a minimum of|minimum(?: of)?|or (?:more|longer|older|above)|no (?:sooner|earlier) than"),
-    ("at most", r"(?:cannot|can['’]t|may not|must not|shall not|not|never|no)(?: \w+){0,3} (?:more than|longer than|over|above|exceed(?:ing)?)|at most|a maximum of|maximum(?: of)?|up to|as (?:much|many) as|within|or (?:less|fewer|under)|limited to|limit of|capped at|cap of|ceiling of"),
+    ("at most", r"(?:cannot|can['’]t|may not|must not|shall not|not|never|no)(?: \w+){0,3} (?:more than|longer than|over|above|exceed(?:ing)?)|at most|a maximum of|maximum(?: of)?|up to|as (?:much|many) as|within|or (?:less|fewer|under)|limited to|limit of|size limit|capped at|cap of|ceiling of"),
     ("deadline", r"no later than|not later than|at the latest|on or before|(?:by|before|until)" + WHEN),
     ("more than", r"more than|over" + SPAN + r"|above(?= ?\W?\d)|exceed(?:s|ing)?|in excess of|greater than|longer than"),
     ("less than", r"less than|fewer than|under(?= ?\W?\d)|below(?= ?\W?\d)|shorter than"),
@@ -79,8 +79,8 @@ CLASSES = [
     ("barred", r"may not|must not|mustn['’]t|shall not|cannot|can['’]?t|can not|(?:is|are|be) not (?:permitted|allowed)(?: to)?|(?:is|are|be) (?:prohibited|forbidden|barred)(?: from)?|prohibited|forbidden|not permitted|not allowed|unable to|not able to"),
     ("unlikely", r"unlikely|not likely|not expected"),
     ("able", r"can|able to|(?:permitted|allowed|entitled)(?: to)?|option to|open to|eligible"),
-    ("possible", r"may(?! \d)(?= \w)|might|could(?! you)|possibly|perhaps|potential(?:ly)?|possible|possibility|maybe"),
-    ("likely", r"likely|probably|(?:is|are|was|were) expected(?: to)?|expect(?:s|ed)?(?: (?!no\b|not\b)\w+){0,3} to|expected|anticipat(?:e|es|ed)|suggests?|appears?(?: to)?|seems?(?: to)?|indicates?"),
+    ("possible", r"(?<!\d )(?<!\dth )may(?! \d)(?= \w)|might|could(?! you)|possibly|perhaps|potential(?:ly)?|possible|possibility|maybe"),
+    ("likely", r"likely|probably|(?:is|are|was|were) expected(?: to)?|expect(?:s|ed)?(?: (?!no\b|not\b)\w+){0,3} to|expected|anticipat(?:e|es|ed)|suggests|suggest that|appears?(?: to)?|seems?(?: to)?|indicates?"),
     ("advised", r"should|recommend(?:s|ed|ation)?|advis(?:e|es|ed)|encourag(?:e|es|ed)|urged?|ought to"),
     ("intended", r"plan(?:s|ned|ning)? to|aim(?:s|ing)? to|intend(?:s|ed)? to|hop(?:e|es|ed|ing) to|propos(?:e|es|ed|ing) to|target(?:s|ing)? "),
     ("required", r"must|required(?: to)?|requires?|ha(?:s|ve) to|needs? to|obliged to|obligat(?:ed|ion)(?: to)?|mandatory|compulsory|shall|essential"),
@@ -129,7 +129,7 @@ def figure(text, money=False):
 
 
 FRACTIONS = [(r"three[- ]quarters? of an hour", ("figure", (2700.0, "second", 45.0))), (r"half an hour|half[- ]hour", ("figure", (1800.0, "second", 30.0))), (r"(?:a )?quarter of an hour", ("figure", (900.0, "second", 15.0))),
-             (r"half(?! an? )", ("percentage", 50.0)), (r"(?:a|one) year and a half|one and a half years|a year and six months|eighteen months", ("figure", (18.0, "month", 18.0))), (r"(?:a|one) fortnight", ("figure", (14.0, "day", 1.0))),
+             (r"half(?! an? )", ("percentage", 50.0)), (r"(?:a|one) year and a half|one and a half years|a year and six months|eighteen months", ("figure", (18.0, "month", 18.0))), (r"(?:one|an hour) and a half(?: hours?)?|ninety minutes", ("figure", (5400.0, "second", 1.5))), (r"(?:a|one) fortnight", ("figure", (14.0, "day", 1.0))),
              (r"a (day|week|month|year)|an (hour)", None), (r"(?:a )?dozen", ("figure", (12.0, "", 12.0))), (r"twice|double[sd]?", ("figure", (2.0, "", 2.0)))]
 
 
@@ -139,7 +139,7 @@ def quiet_facts(text):
     for p, f in FRACTIONS:
         for m in re.finditer(r"\b(?:%s)\b" % p, text, re.I): out.append(f or ("figure", lasting(1.0, next(g for g in m.groups() if g).lower())))
     parts = {"third": 3, "quarter": 4, "fifth": 5, "sixth": 6, "eighth": 8, "tenth": 10}
-    for m in re.finditer(r"\b(a|an|one|two|three|four|five|seven|nine)[- ](third|quarter|fifth|sixth|eighth|tenth)s?\b(?! (?:of an hour|day|of (?:%s)))" % MON, text, re.I):
+    for m in re.finditer(r"\b(a|an|one|two|three|four|five|six|seven|eight|nine)[- ](third|quarter|fifth|sixth|eighth|tenth)s?\b(?! (?:of an hour|day|of (?:%s)))" % MON, text, re.I):
         n = {"a": 1, "an": 1}.get(m.group(1).lower()) or ONES[m.group(1).lower()]
         out.append(("percentage", round(n / parts[m.group(2).lower()] * 100, 2)))
     return out
@@ -147,7 +147,7 @@ def quiet_facts(text):
 
 def lasting(v, u):
     """24 months is two years, and 14 days is two weeks."""
-    u = {"s": "second", "sec": "second", "secs": "second", "min": "minute", "mins": "minute", "h": "hour", "hr": "hour", "hrs": "hour", "mL": "ml", "kB": "KB", "mcg": "µg", "us": "µs"}.get(u, u)
+    u = {"millisecond": "ms", "microsecond": "µs", "square feet": "square foot", "square meter": "square metre", "s": "second", "sec": "second", "secs": "second", "min": "minute", "mins": "minute", "h": "hour", "hr": "hour", "hrs": "hour", "mL": "ml", "kB": "KB", "mcg": "µg", "us": "µs"}.get(u, u)
     clock = {"second": 1, "minute": 60, "hour": 3600, "ms": 0.001, "µs": 1e-6, "ns": 1e-9}
     if u in clock: return (round(v * clock[u], 10), "second", v)
     if u == "year": return (round(v * 12, 4), "month", v)
@@ -168,7 +168,8 @@ def facts(text):
     blank = lambda m: re.sub(r"[^\n]", " ", m.group(0))
     out = [("link", m.group(0).rstrip(".,;"), m.group(0).rstrip(".,;"), m.start()) for m in LINK.finditer(text)]
     text = SKIP.sub(blank, text)
-    counted = re.sub(r"\b(?:three[- ]quarters?|two[- ]thirds|one[- ](?:quarter|third))\b", blank, text, flags=re.I)
+    shared = {m.start(1): m.group(2).lower() for m in re.finditer(r"(\d[\d.,]*)\s?[-–]\s?[^\s\d]{0,2}\d[\d.,]*\s(thousand|million|billion)\b", text)}
+    counted = re.sub(r"\b(?:(?:one|two|three|four|five|six|seven|eight|nine)[- ](?:quarter|third|fifth|sixth|eighth|tenth)s?|one and a half)\b(?! of 20)", blank, text, flags=re.I)
     for m in TOKEN.finditer(counted):
         g, kind, shown, at = m.groupdict(), m.lastgroup, m.group(0).strip(" ,-"), m.start()
         if g["iso"]: y, mo, d = g["iso"].split("-"); kind, key = "date", (int(mo), int(d), int(y))
@@ -193,14 +194,14 @@ def facts(text):
         elif g["pct"]: kind, key = "percentage", round(figure(g["pn"]) or 0, 2)
         elif g["money"]:
             n, scale, c = g["n1"] or g["n2"], g["g1"] or g["g2"], (g["c1"] or g["c2"]).strip().lower()
-            v = figure(n, True)
+            v = figure(n, True); scale = scale or shared.get(m.start("n1") if g["n1"] else m.start("n2"))
             kind, key = "amount", (CURRENCY.get(c, c), None if v is None else round(v * SCALE.get((scale or "").lower(), 1), 4))
         elif g["wmoney"]: kind, key = "amount", (CURRENCY[g["c3"].lower()], round(words_to_number(g["n3"]), 4))
         elif g["quarter"]: kind, key = "quarter", ORDINALS.get(g["quarter"].split()[0].lower()) or int(g["quarter"][1])
         elif g["version"]: kind, key = "version", g["version"].lower().lstrip("v")
         elif g["num"]:
             v = figure(g["nn"])
-            kind, key = "figure", (None, "", None) if v is None else lasting(round(v * SCALE.get((g["g3"] or "").lower(), 1), 4), unit(g["u1"]) or g["u3"] or "")
+            kind, key = "figure", (None, "", None) if v is None else lasting(round(v * SCALE.get((g["g3"] or g["g4"] or "").lower(), 1), 4), unit(g["u1"]) or g["u3"] or "")
         elif g["word"]:
             v, u = words_to_number(g["wn"]), unit(g["u2"])
             if v is None or v == 1 and not u or v == 0: continue
@@ -309,7 +310,7 @@ def swapped(fa, fb, ta, tb):
               lo = max(f[3] - 60, rows[i - 1][3] + len(rows[i - 1][2]) if i else 0); hi = min(f[3] + len(f[2]) + 60, rows[i + 1][3] if i + 1 < len(rows) else len(text))
               left, right = text[lo:f[3]], text[f[3] + len(f[2]):hi]
               left, right = re.split(r"[.;\n](?:\s|$)", left)[-1], re.split(r"[.;\n](?:\s|$)", right)[0]
-              word = lambda t: {w.lower()[:5] for w in re.findall(r"[A-Za-z]{3,}|\bto\b", t)} - {"the", "and", "with", "per", "was", "were", "are", "our", "that", "this", "will", "of"}
+              word = lambda t: {re.sub(r"s$", "", w.lower())[:5] for w in re.findall(r"[A-Za-z]{3,}|\bto\b", t)} - {"the", "and", "with", "per", "was", "were", "are", "our", "that", "this", "will", "of"}
               out.append((f, word(left), word(right) | word(f[2])))
         return out
     alike = lambda x, y, kind: x[2] == y[2] if kind == "figure" else same(x, y, kind)
@@ -325,6 +326,10 @@ def swapped(fa, fb, ta, tb):
             # Words that both labels share say nothing about which figure belongs where.
             bl, br = fl & gl, fr & gr
             own = fit(fl - bl, fr - br, f2) + fit(gl - bl, gr - br, g2); cross = fit(fl - bl, fr - br, g2) + fit(gl - bl, gr - br, f2)
+            if not own and cross < 2:
+                loose = lambda a, x: len(a & (x[1] | x[2]))
+                fu, gu = (fl | fr) - (gl | gr), (gl | gr) - (fl | fr)
+                if loose(fu, f2) + loose(gu, g2) == 0 and loose(fu, g2) and loose(gu, f2): cross = 2
             k = (f[0], str(f[1]), str(g[1]))
             if cross >= 2 and cross > own + 1 and k not in done: done.add(k); out.append((f[2] + " / " + g[2], g[2] + " / " + f[2], min(f2[0][3], g2[0][3])))
     return out[:4]
@@ -438,6 +443,7 @@ WORDS_ALONE = {"certainty", "negation", "condition", "limit", "scope", "and / or
 
 def firm(f):
     """A figure, or a word that gave way to another, is a changed fact. A word with no counterpart is worth a look."""
+    if f["kind"] == "figure" and not (f["was"] and f["now"]) and re.fullmatch(r"[a-z]{3,5}", (f["was"] or f["now"]).lower()): return False
     return f["kind"] not in WORDS_ALONE or bool(f["was"] and f["now"])
 
 
