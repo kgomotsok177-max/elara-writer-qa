@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-labelledby="t d" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t">Three facts changed by a tidy edit</title>
+<desc id="d">On the left, what you wrote: the programme may reach 120 teachers, venues by 15 March 2027, and R48 500 for travel. On the right, what came back: will reach, 15 May 2027 and R45 800. The three changes are marked.</desc>
+<rect width="960" height="400" fill="#070f1c"/>
+<rect x="24" y="24" width="444" height="260" fill="#0e1b2e"/><rect x="492" y="24" width="444" height="260" fill="#0e1b2e"/>
+<g fill="#eaf6fb" font-size="20" font-weight="600"><text x="48" y="64">What you wrote</text><text x="516" y="64">What your assistant sent back</text></g>
+<g font-size="18" fill="#c6d4e0">
+<text x="48" y="108">The training programme <tspan fill="#eaf6fb" font-weight="700" text-decoration="underline">may</tspan> reach 120</text>
+<text x="48" y="138">teachers, provided that the province</text>
+<text x="48" y="168">confirms the venues by</text>
+<text x="48" y="198" fill="#eaf6fb" font-weight="700" text-decoration="underline">15 March 2027</text>
+<text x="48" y="238">We request <tspan fill="#eaf6fb" font-weight="700" text-decoration="underline">R48 500</tspan> for travel.</text>
+<text x="516" y="108">The training programme <tspan fill="#c4a275" font-weight="700">will</tspan> reach 120</text>
+<text x="516" y="138">teachers once venues are confirmed</text>
+<text x="516" y="168">by the province by</text>
+<text x="516" y="198" fill="#c4a275" font-weight="700">15 May 2027</text>
+<text x="516" y="238">Our request is <tspan fill="#c4a275" font-weight="700">R45 800</tspan> for travel.</text>
+</g>
+<text x="24" y="330" font-size="22" font-weight="600" fill="#eaf6fb">It reads better. It also promises more, moves the deadline and asks for less.</text>
+<text x="24" y="364" font-size="18" fill="#c4a275">Three changed facts, found on your own computer before you send it.</text>
+</svg>

@@ -1,7 +1,7 @@
 {
   "name": "elara-writer-qa",
-  "version": "10.1.22",
-  "description": "A writing assistant to rewrite essays, get feedback on a report, proposal or manuscript, and compare a draft with its original. Elara Shakespeare QA checks your text against the evidence you supply. For example, it flags a revision that turns a possible delivery into a promise, or that changes a date or quantity.",
+  "version": "10.6.1",
+  "description": "Your assistant edits your writing, and this tells you which facts the edit changed: amounts, dates, times, conditions and degrees of certainty. The local check needs no account. The hosted service adds a check that reads for meaning, a writing guide and rewrites on request.",
   "author": {
     "name": "ELARA-CORTEX",
     "email": "hello@elara-cortex.com",
@@ -11,16 +11,26 @@
   "license": "LicenseRef-Proprietary",
   "keywords": [
     "writing assistant",
-    "essay rewrite",
-    "writing feedback",
-    "report writing",
-    "proposal review",
-    "manuscript editing",
+    "fact check",
     "compare drafts",
+    "proposal review",
+    "report writing",
+    "grant writing",
+    "prose diff",
     "author voice",
     "mcp"
   ],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
-  "privacyPolicyUrl": "https://write.elara-cortex.com/privacy"
+  "privacyPolicyUrl": "https://write.elara-cortex.com/privacy",
+  "hooks": "./hooks/claude-code.json",
+  "repository": "https://github.com/kgomotsok177-max/elara-writer-qa",
+  "documentationUrl": "https://write.elara-cortex.com/docs",
+  "supportUrl": "https://write.elara-cortex.com/support",
+  "termsOfServiceUrl": "https://write.elara-cortex.com/terms",
+  "network": {
+    "hosts": [
+      "write.elara-cortex.com"
+    ]
+  }
 }

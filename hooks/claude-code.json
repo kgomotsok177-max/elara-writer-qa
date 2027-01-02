@@ -1,0 +1,20 @@
+{
+  "description": "Points prose requests at the writing guide, and lists the facts that an edit of a prose file changed.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/writing_request.sh\"", "timeout": 5 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/after_edit.sh\"", "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}

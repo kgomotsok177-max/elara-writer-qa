@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-31
 
-**Status**: Draft
+**Status**: Merged, 31 December 2026
 
 **Input**: User description: "Guide-first Shakespeare: the main agent drafts, Shakespeare supplies compact guidance and one fast check; hosted refine_writing only on explicit request"
 
@@ -78,4 +78,4 @@ An author asks for formal approval or a hosted rewrite, or is preparing a conseq
 ## Assumptions
 
 - The hosted engine is not in this repository. Its own instructions, false alarms and response size need a separate server change.
-- The version stays at 10.1.22 because it tracks the server release.
+- The version stayed at 10.1.22 in that change; it became 10.6.1 on 2 January 2027.
