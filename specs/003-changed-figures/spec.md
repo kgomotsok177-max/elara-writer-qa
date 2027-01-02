@@ -26,7 +26,7 @@ On edits that the author of the code has not seen: at least 90% of replaced figu
 ## Tasks, each its own pull request
 
 - [x] T1 Read a figure as a value (`scripts/figures.py`, `tests/reading.sh`)
-- [ ] T2 Compare two texts (`scripts/changed_figures.py`, `tests/figures.sh`)
+- [x] T2 Compare two texts (`scripts/changed_figures.py`, `tests/figures.sh`)
 
 ## Limits
 
