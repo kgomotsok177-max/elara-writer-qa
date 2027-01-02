@@ -65,4 +65,6 @@ Gemini CLI reads `gemini-extension.json` for the connection and `GEMINI.md` for 
 
 A short comparison needs no account. Plans are listed at https://write.elara-cortex.com/. Contact: hello@elara-cortex.com
 
-Copyright ELARA-CORTEX. See `LICENSE.txt`.
+The files in this repository are under the [MIT licence](LICENSE.txt), with two exceptions: the ELARA·CORTEX and Elara Shakespeare QA names, and the artwork in `assets/`. Neither may be used to present another product as ours.
+
+The hosted Elara service is a separate product. Its code and scoring catalogue are not in this repository and are not covered by this licence. The service has its own [terms](https://write.elara-cortex.com/terms).

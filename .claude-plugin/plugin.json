@@ -8,7 +8,7 @@
     "url": "https://www.elara-cortex.com/"
   },
   "homepage": "https://write.elara-cortex.com/",
-  "license": "LicenseRef-Proprietary",
+  "license": "MIT",
   "keywords": [
     "writing assistant",
     "essay rewrite",
