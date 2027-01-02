@@ -34,6 +34,6 @@ Not reported: a changed word, name or condition; a period such as "a week" that 
 
 A value that also stands on the other side of another changed passage counts as moved. So a table in which every row goes up by one row's step can stay silent, or show a pair from two rows.
 
-Reported although it is not an amount: a version number, and part of a telephone number. Flagged by mistake: an equal value in units it does not convert, such as hectares and square metres, 3 hours and 20 minutes and 200 minutes, or 0.5 percentage points and 50 basis points.
+Reported although it is not an amount: a version number, and part of a telephone number. Flagged by mistake: an equal value in units it does not convert, such as hectares and square metres, 3 hours and 20 minutes and 200 minutes, or 0.5 percentage points and 50 basis points. So is a figure that stood twice, now stands once, and has a new figure such as a total beside it.
 
 Graphify held no Python for this repository, so there were no callers to check. The spec was written by hand, not with the Spec Kit commands.
