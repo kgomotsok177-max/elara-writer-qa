@@ -24,7 +24,7 @@ Then type `/mcp`, choose elara-writer-qa and select the sign-in option. Your bro
 
 ## The Claude Code prompt hook
 
-The assistant does the writing, and Elara Shakespeare QA guides it and checks facts. The plugin includes `hooks/writing_request.sh`, a Bash script that runs when you send a prompt. It reads only the prompt text. When the prompt asks to improve, polish, tighten, rewrite, edit or proofread prose, and mentions no code, it adds one line of context asking Claude to follow the bundled writing guide and to compare an edit that carries facts with its original once. Otherwise it does nothing. It never blocks a prompt, sends nothing anywhere and stores nothing. Each comparison uses one writing check from your allowance. A hosted rewrite runs only when you ask for one.
+The assistant does the writing, and Elara Shakespeare QA guides it and checks facts. The plugin includes `hooks/writing_request.sh`, a Bash script that runs when you send a prompt. It reads only the prompt text. When the prompt asks for an edit of prose, such as a letter, a report or a design document, it asks Claude to follow the bundled writing guide, and to send your text to the Elara service only if you ask or agree. It is built to stay silent for requests about code, and a wrong guess adds one line of context. Otherwise it does nothing. It never blocks a prompt, sends nothing anywhere and stores nothing. Each comparison uses one writing check from your allowance. A hosted rewrite runs only when you ask for one.
 
 To switch the hook off, set the environment variable `ELARA_WRITER_HOOK=off` before starting Claude Code, or disable the plugin.
 
