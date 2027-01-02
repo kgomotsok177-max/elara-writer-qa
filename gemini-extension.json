@@ -1,7 +1,7 @@
 {
   "name": "elara-writer-qa",
-  "version": "10.1.22",
-  "description": "A writing assistant to rewrite essays, get feedback on a report, proposal or manuscript, and compare a draft with its original. Elara Shakespeare QA checks your text against the evidence you supply. For example, it flags a revision that turns a possible delivery into a promise, or that changes a date or quantity.",
+  "version": "10.6.1",
+  "description": "Your assistant edits your writing, and this tells you which facts the edit changed: amounts, dates, times, conditions and degrees of certainty. The local check needs no account. The hosted service adds a check that reads for meaning, a writing guide and rewrites on request.",
   "mcpServers": {
     "elara-writer-qa": {
       "httpUrl": "https://write.elara-cortex.com/_api/mcp"

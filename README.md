@@ -1,58 +1,120 @@
 # Elara Shakespeare QA
 
-A writing assistant to rewrite essays, get feedback on a report, proposal or manuscript, and compare a draft with its original. Elara Shakespeare QA checks your text against the evidence you supply. For example, it flags a revision that turns a possible delivery into a promise, or that changes a date or quantity.
+Your assistant makes your writing read better. Sometimes it also changes what you said, and a smoother sentence makes that harder to see. This plugin tells you which facts an edit changed, before you send it.
 
-This repository lets Claude Code and Gemini CLI find and connect to the hosted Elara Shakespeare QA service. It contains connection settings, instructions, an icon and, for Claude Code, one small prompt hook (below). No credential is stored here, because the service runs at https://write.elara-cortex.com/ and you sign in there.
+![Left, your text. Right, the edit. May became will, 15 March became 15 May and R48 500 became R45 800.](assets/catch.svg)
 
-## Install in Claude Code
+## Try it now, with no account
+
+```
+git clone https://github.com/kgomotsok177-max/elara-writer-qa && cd elara-writer-qa
+python3 scripts/changed_facts.py examples/grant-before.txt examples/grant-after.txt
+```
+
+```
+examples/grant-after.txt: 3 changed facts
+
+  line 1   certainty   may  ->  will
+                       …ts first year, the training programme will reach 120 teachers once venues ar…
+  line 2   date        15 March 2027  ->  15 May 2027
+                       …nues are confirmed by the province by 15 May 2027. Our request is R45 800 for trave…
+  line 2   amount      R48 500  ->  R45 800
+                       …ovince by 15 May 2027. Our request is R45 800 for travel and R12,000 for printi…
+
+Check that each one is meant.
+```
+
+The edit also turned `R12 000` into `R12,000`, `12%` into `12 percent` and `provided that` into `once`. Those mean the same, so they are not listed.
+
+It needs Python 3.9 or later and nothing else. It runs on your computer and opens no network connection: [read the file](scripts/changed_facts.py).
+
+```
+python3 scripts/changed_facts.py draft-v1.docx draft-v2.docx    # Word, Markdown or plain text
+python3 scripts/changed_facts.py --git report.md                # what changed since the last commit
+python3 scripts/changed_facts.py --git main docs/*.md           # what changed since main
+```
+
+The exit status is 1 when a fact changed and 0 when none did, so a build or a commit hook can stop on it. `--strict` also stops on a word that is worth a look, and `--json` gives the list to another program.
+
+## Use it inside Claude Code
 
 ```
 /plugin install elara-writer-qa --marketplace kgomotsok177-max/elara-writer-qa
 ```
 
-On older versions of Claude Code, run these two commands instead:
+From then on the same check runs by itself each time Claude edits a Markdown or text file. You see what changed, and Claude is asked to restore anything that you did not ask for. It stays silent for code and for edits that changed no fact.
 
-```
-/plugin marketplace add kgomotsok177-max/elara-writer-qa
-```
+Before version 2.1.275 of Claude Code, use two commands: `/plugin marketplace add kgomotsok177-max/elara-writer-qa`, then `/plugin install elara-writer-qa@elara-writing`.
 
-```
-/plugin install elara-writer-qa@elara-writing
-```
+## How often is it right?
 
-Then type `/mcp`, choose elara-writer-qa and select the sign-in option. Your browser opens the Elara Shakespeare QA sign-in page; when you finish, Claude Code connects.
+On 120 edits written by a model that had never seen the check, and opened only after the code was frozen:
 
-## The Claude Code prompt hook
+| | Listed as changed | Worth a look | Nothing listed |
+|---|---|---|---|
+| 60 edits that changed one fact | 45 | 13 | 2 missed |
+| 60 faithful edits that changed nothing | 2 | 13 | 45 |
 
-The assistant does the writing, and Elara Shakespeare QA guides it and checks facts. The plugin includes `hooks/writing_request.sh`, a Bash script that runs when you send a prompt. It reads only the prompt text. When the prompt asks to improve, polish, tighten, rewrite, edit or proofread prose, and mentions no code, it adds one line of context asking Claude to follow the bundled writing guide and to compare an edit that carries facts with its original once. Otherwise it does nothing. It never blocks a prompt, sends nothing anywhere and stores nothing. Each comparison uses one writing check from your allowance. A hosted rewrite runs only when you ask for one.
+So it catches 58 of 60. Inside Claude Code you are shown the first column only: Claude reads the "worth a look" passages and restores any meaning that was lost. Both misses had the same cause, "do not need to" turned into "need to".
 
-To switch the hook off, set the environment variable `ELARA_WRITER_HOOK=off` before starting Claude Code, or disable the plugin.
+Repeat the count, and see every mistake, with `python3 tests/score.py tests/unseen-3.jsonl --show`. The [test notes](tests/README.md) give the scores of two earlier sets, which were worse. The sets are short, made up and in English.
 
-## Install in Gemini CLI
+## What it cannot see, and what the hosted service adds
+
+The local check compares words and figures. It does not read meaning, so a swapped name, a reversed comparison or a claim credited to the wrong person gets past it.
+
+The plugin also connects Claude Code and Gemini CLI to the hosted service at [write.elara-cortex.com](https://write.elara-cortex.com/), where an independent reader compares both versions for meaning. In its closing test on 80 unseen edits it missed none of the 40 real changes and questioned 9 of the 40 faithful ones ([release 10.3.0](https://write.elara-cortex.com/releases)). Your assistant also gets a writing guide that works out the sums and dates in your text before it writes, and a full rewrite when you ask for one.
+
+To sign in, type `/mcp` in Claude Code and choose elara-writer-qa. You can skip this step and keep the local check.
+
+The [free revision checker](https://write.elara-cortex.com/revision-checker) on the website compares two passages of up to 4,000 characters without an account.
+
+| Plan | Price a month | Writing checks | AI reviews |
+|---|---|---|---|
+| Local check | Free, no account | No limit | |
+| Free | $0 | 500 | 20 |
+| Essential and Professional | $7 and $18 | [See the plans](https://write.elara-cortex.com/#pricing) | |
+
+## Where your text goes
+
+| What you use | What leaves your computer |
+|---|---|
+| `changed_facts.py` and the check after each edit | Nothing |
+| The prompt hook | Nothing. It reads your prompt and, when you ask for an edit of prose, adds one line that points Claude at the writing guide |
+| `check_revision`, `audit_text` and the writing guide with your text | The text you submit goes to the Elara service. While your account has AI credits, it also passes through Floot AI to a model provider |
+| A hosted rewrite | The same. The result can be collected for up to 60 minutes |
+
+Model providers and hosts keep their own logs under their own policies. Work is saved only when you choose to save it, and stays until you delete it. The details are in the [privacy policy](https://write.elara-cortex.com/privacy) and the [terms](https://write.elara-cortex.com/terms).
+
+To switch both hooks off, set `ELARA_WRITER_HOOK=off` before you start Claude Code.
+
+## When something else suits you better
+
+- For house style, such as banned words or heading case, use [Vale](https://vale.sh/). The two work well side by side.
+- For spelling and grammar, use LanguageTool or Grammarly.
+- To see every changed word, use `git diff`. This check is for the moment when the whole paragraph was rewritten and the diff is solid red and green.
+
+## Gemini CLI
 
 ```
 gemini extensions install https://github.com/kgomotsok177-max/elara-writer-qa
 ```
 
-Gemini CLI reads `gemini-extension.json` for the connection and `GEMINI.md` for usage guidance. To sign in, run this inside Gemini CLI:
+Sign in with `/mcp auth elara-writer-qa`. The checks that run by themselves are for Claude Code; in Gemini CLI, run the Python file yourself.
 
-```
-/mcp auth elara-writer-qa
-```
-
-## What is in this repository
+## In this repository
 
 | Path | Purpose |
 |---|---|
-| `gemini-extension.json`, `GEMINI.md` | Gemini CLI extension |
-| `.claude-plugin/`, `.mcp.json` | Claude Code plugin and marketplace entry |
-| `skills/` | Writing instructions the assistant loads before drafting |
-| `hooks/` | Claude Code prompt hook that points prose-editing requests at the writing guide |
-| `tests/` | Regression test for the shipped instructions and hook |
-| `assets/icon.png` | Icon |
+| `scripts/changed_facts.py` | The local check |
+| `hooks/` | The two Claude Code hooks |
+| `skills/` | The writing guide and the setup guide |
+| `examples/`, `tests/` | The texts above and every test: `bash tests/run.sh` |
+| `.claude-plugin/`, `.mcp.json`, `gemini-extension.json`, `GEMINI.md`, `server.json` | Connection settings for each host |
+| `specs/`, `.specify/`, `.claude/`, `.agents/`, `AGENTS.md` | How the maintainers plan changes. The plugin does not use them |
 
-## Plans and support
+The writing guide uses South African English unless you or your text show another variety.
 
-A short comparison needs no account. Plans are listed at https://write.elara-cortex.com/. Contact: hello@elara-cortex.com
+Questions and wrong results: open an issue, or write to hello@elara-cortex.com. A pair of sentences that the check got wrong is the most useful thing you can send.
 
-Copyright ELARA-CORTEX. See `LICENSE.txt`.
+Copyright ELARA·CORTEX. The terms of use are in [LICENSE.txt](LICENSE.txt).

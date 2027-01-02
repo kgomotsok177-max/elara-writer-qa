@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Every test in this repository: bash tests/run.sh
+cd "$(dirname "$0")/.." || exit 1
+fail=0
+ok() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
+C="python3 scripts/changed_facts.py"
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+
+echo "# The shipped instructions"
+bash tests/guide_first.sh || fail=1
+
+echo "# The example in the README"
+out=$($C examples/grant-before.txt examples/grant-after.txt); code=$?
+ok "names the changed amount" 'grep -q "R48 500  ->  R45 800" <<< "$out"'
+ok "names the changed date" 'grep -q "15 March 2027  ->  15 May 2027" <<< "$out"'
+ok "names may turned into will" 'grep -q "may  ->  will" <<< "$out"'
+ok "says nothing about R12,000, 12 percent or anything else" 'grep -q "3 changed facts" <<< "$out"'
+ok "exit status is 1" '[ $code -eq 1 ]'
+ok "the README shows exactly this output" 'python3 -c "
+import sys
+sys.exit(0 if sys.argv[1].strip() in open(\"README.md\", encoding=\"utf-8\").read() else 1)" "$out"'
+$C examples/grant-before.txt examples/grant-before.txt > /dev/null; ok "the same text gives exit status 0" '[ $? -eq 0 ]'
+$C nowhere.txt nothing.txt 2> /dev/null; ok "a missing file gives exit status 2" '[ $? -eq 2 ]'
+
+echo "# Git and Word"
+( cd "$T" && git init -q . && git config user.email t@example.com && git config user.name t && printf 'The fee is R1 250 a month.\n' > fee.md && git add . && git commit -qm one && printf 'The fee is R1 520 a month.\n' > fee.md )
+ok "compares a file with the last commit" '$C --git "$T/fee.md" | grep -q "R1 250  ->  R1 520"'
+python3 - "$T" <<'PY'
+import sys, zipfile
+for name, text in (("a", "Payment is due within 30 days."), ("b", "Payment is due within 13 days.")):
+    with zipfile.ZipFile("%s/%s.docx" % (sys.argv[1], name), "w") as z: z.writestr("word/document.xml", "<w:document><w:body><w:p><w:r><w:t>%s</w:t></w:r></w:p></w:body></w:document>" % text)
+PY
+ok "reads Word files" '$C "$T/a.docx" "$T/b.docx" | grep -q "30 days  ->  13 days"'
+
+echo "# After Claude edits a file"
+hooked() { python3 - "$@" <<'PY' | bash hooks/after_edit.sh
+import json, sys
+path, old, new, original = sys.argv[1:5]
+d = {"hook_event_name": "PostToolUse", "tool_name": "Edit", "tool_input": {"file_path": path, "old_string": old, "new_string": new}, "tool_response": {"originalFile": original} if original else {}}
+try: print(json.dumps(d), flush=True)
+except BrokenPipeError: sys.stderr.close()
+PY
+}
+ok "tells the writer and Claude" 'hooked "$T/fee.md" "R1 250" "R1 520" "The fee is R1 250 a month." | python3 -c "import json,sys; d=json.load(sys.stdin); assert \"R1 250  ->  R1 520\" in d[\"systemMessage\"]; assert \"Restore\" in d[\"hookSpecificOutput\"][\"additionalContext\"]"'
+ok "works without the original file in the record" 'hooked "$T/fee.md" "R1 250" "R1 520" "" | grep -q "R1 250  ->  R1 520"'
+printf 'The monthly fee is R1,250.\n' > "$T/same.md"
+ok "stays silent when no fact changed" '[ -z "$(hooked "$T/same.md" x y "The fee is R1 250 per month.")" ]'
+printf 'x = 2\n' > "$T/code.py"
+ok "stays silent for code" '[ -z "$(hooked "$T/code.py" "x = 1" "x = 2" "x = 1")" ]'
+ok "stays silent when switched off" '[ -z "$(ELARA_WRITER_HOOK=off hooked "$T/fee.md" "R1 250" "R1 520" "")" ]'
+ok "never fails on a broken record" 'echo nonsense | bash hooks/after_edit.sh; [ $? -eq 0 ]'
+
+echo "# The prompt hook"
+while IFS=$'\t' read -r want prompt; do
+  got=$(python3 -c 'import json,sys; print(json.dumps({"prompt": sys.argv[1]}))' "$prompt" | bash hooks/writing_request.sh)
+  ok "$want: $prompt" '[ "$([ -n "$got" ] && echo fires || echo silent)" = "$want" ]'
+done < tests/hook_prompts.tsv
+
+echo "# What may not happen"
+ok "no script opens a network connection" '! grep -nE "urllib|http\.client|requests|socket|curl|wget|nc " scripts/*.py hooks/*.sh | grep -v "https?://"'
+ok "every manifest has one version" '[ "$(grep -hoE "\"version\": \"[0-9.]+\"" .claude-plugin/*.json gemini-extension.json server.json | sort -u | wc -l)" -eq 1 ]'
+
+echo "# Practice edits, used while the check was written"
+python3 tests/score.py tests/practice.jsonl
+echo "# The unseen set, as the README states it"
+score=$(python3 tests/score.py tests/unseen-3.jsonl); echo "$score"
+ok "45 listed as changed, 58 listed, 2 missed" 'grep -q "60, of which listed as changed 45, listed at all 58, missed 2" <<< "$score"'
+ok "2 and 15 of the faithful edits" 'grep -q "60, of which listed as changed 2, listed at all 15" <<< "$score"'
+[ $fail -eq 0 ] && echo "All tests passed." || echo "Some tests failed."
+exit $fail
