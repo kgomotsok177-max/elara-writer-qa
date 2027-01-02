@@ -32,3 +32,9 @@ tests/run.sh                    everything, one command
 tests/hook_prompts.tsv          prompts and the expected answer
 tests/heldout.jsonl             test set written by someone who has not seen the check
 ```
+
+## Results
+
+- Unseen sets: see `tests/README.md`. SC-002 asked for 90% caught and at most 10% false alarms. One list could not do both: 58 of 60 caught came with 15 of 60 false alarms. Findings are therefore split. The list shown to the writer has 2 false alarms in 60 and holds 45 of the 60 changes; 13 more go to the assistant to settle.
+- An independent reviewer on another model found nine faults in the first build, among them a lost minus sign, a slow run on very long files and a crash on absurd input. Seven were fixed, each important one with a test. Left open: a figure written with a wrong space, such as `R1 2500`, is shown cut short.
+- Not tested: a hook firing in a signed-in Claude Code session. Claude Code loads the plugin and names both hooks, and the record it sends was simulated in the tests.

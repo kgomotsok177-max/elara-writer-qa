@@ -50,6 +50,30 @@ ok "stays silent for code" '[ -z "$(hooked "$T/code.py" "x = 1" "x = 2" "x = 1")
 ok "stays silent when switched off" '[ -z "$(ELARA_WRITER_HOOK=off hooked "$T/fee.md" "R1 250" "R1 520" "")" ]'
 ok "never fails on a broken record" 'echo nonsense | bash hooks/after_edit.sh; [ $? -eq 0 ]'
 
+ok "reads a prompt with line breaks" '[ -n "$(printf "%s" "{\"prompt\":\"Could you polish\\nthis?\"}" | bash hooks/writing_request.sh)" ]'
+
+echo "# Faults that an independent reviewer found"
+facts() { python3 - "$1" "$2" <<'PY'
+import sys; sys.path.insert(0, "scripts")
+from changed_facts import compare, say
+print("; ".join(say(f) for f in compare(sys.argv[1], sys.argv[2])))
+PY
+}
+ok "a lost minus sign" 'facts "Balance is -R500." "Balance is R500." | grep -q -- "-R500  ->  R500"'
+ok "a lost minus sign before a plain figure" 'facts "The result was -12 000." "The result was 12 000." | grep -q -- "-12 000  ->  12 000"'
+ok "a dash in a reference is no minus sign" '[ -z "$(facts "Invoice INV-204, pages 10-20." "Pages 10-20 of invoice INV-204.")" ]'
+python3 - "$T" <<'PY'
+import sys
+open(sys.argv[1] + "/odd.md", "w").write("hundred " * 155 + "thousand, or " + "hundred " * 150 + "billion o'clock")
+line = "Row %d: the fee for site %d is R%d and it must be paid by 5 May 2027.\n"
+rows = [line % (i, i, 1000 + i) for i in range(6000)]
+open(sys.argv[1] + "/long-a.md", "w").write("".join(rows)); rows[3000] = rows[3000].replace("R4000", "R4009")
+open(sys.argv[1] + "/long-b.md", "w").write("".join(rows))
+PY
+$C "$T/odd.md" "$T/fee.md" > /dev/null 2> "$T/err"; ok "absurd numbers do not crash it" '! grep -q Traceback "$T/err"'
+begin=$(date +%s); out=$($C "$T/long-a.md" "$T/long-b.md"); took=$(( $(date +%s) - begin ))
+ok "6 000 lines in under 8 seconds (took $took)" '[ $took -lt 8 ] && grep -q "R4000  ->  R4009" <<< "$out"'
+
 echo "# The prompt hook"
 while IFS=$'\t' read -r want prompt; do
   got=$(python3 -c 'import json,sys; print(json.dumps({"prompt": sys.argv[1]}))' "$prompt" | bash hooks/writing_request.sh)

@@ -4,6 +4,7 @@
 [ "${ELARA_WRITER_HOOK:-on}" = "off" ] && exit 0
 input=$(cat | tr '\n\r' '  ')
 prompt=$(printf '%s' "$input" | sed -nE 's/.*"prompt"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p')
+prompt=$(printf '%s' "$prompt" | sed -E 's/\\[nrt]/ /g')   # a line break arrives as the two characters \\n
 [ -z "$prompt" ] && exit 0
 asks() { printf '%s' "$prompt" | grep -qiE "$1"; }
 # What is asked: an edit of writing.

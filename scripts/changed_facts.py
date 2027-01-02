@@ -16,6 +16,7 @@ It runs on this computer, needs no account and opens no network connection. It c
 understand a sentence: a swapped name or a reversed comparison is beyond it.
 """
 import json, os, re, subprocess, sys, zipfile
+from bisect import bisect_left
 from collections import Counter
 from difflib import SequenceMatcher
 
@@ -98,6 +99,7 @@ SKIP = re.compile(r"```.*?```|~~~.*?~~~|https?://\S+|\]\([^)\s]+\)|<!--.*?-->|^[
 
 
 def words_to_number(text):
+    if len(text) > 120: return None
     total = part = 0
     seen = False
     for w in re.findall(r"[a-z]+", text.lower()):
@@ -196,6 +198,11 @@ def facts(text):
             kind, key = "figure", lasting(round(v, 4), u)
         elif g["wday"]: kind, key = "weekday", g["wday"].lower()
         else: continue
+        # A minus sign belongs to its figure. A dash inside a word (INV-204), a range (10-20) and a bullet (- 5) do not count.
+        if at and (text[at - 1] in "-\u2212\u2013" and not re.match(r"[\w)]", text[at - 2:at - 1]) or text[:at].lower().endswith("minus ")) and kind in ("amount", "percentage", "figure"):
+            less = lambda v: -v if isinstance(v, (int, float)) else v
+            key = (key[0], less(key[1])) if kind == "amount" else less(key) if kind == "percentage" else (less(key[0]), key[1], less(key[2]))
+            shown, at = "-" + shown, at - 1
         out.append((kind, key, shown, at))
     for m in CLASS_RE.finditer(text): out.append(("wording", CLASSES[int(m.lastgroup[1:])][0], m.group(0).strip(), m.start()))
     for m in re.finditer(r"\b(and|or)\b(?! (?:all |any )?(?:later|older|more|fewer|less|above|below|newer|longer|under|over|so|earlier|younger)\b)", text, re.I): out.append(("joint", m.group(1).lower(), m.group(1), m.start()))
@@ -254,14 +261,23 @@ def blocks(ta, tb):
 
 def compare(before, after):
     """The differences as [{kind, was, now, line, near}]. `was` or `now` is empty when a fact is gone or new."""
-    fa, ta = facts(before); fb, tb = facts(after)
-    found = []
-    ma, mb = moved(ta, tb)
-    fresh = lambda fs, spans: [f for f in fs if not any(lo <= f[3] < hi for lo, hi in spans)]
-    na, nb = fresh(fa, ma), fresh(fb, mb)
+    if before == after: return []
+    ma, mb = moved(before, after)
+    def without(text, spans):
+        out, last = [], 0
+        for lo, hi in spans: out += [text[last:lo], re.sub(r"[^\n]", " ", text[lo:hi])]; last = hi
+        return "".join(out) + text[last:]
+    fa, _ = facts(without(before, ma)); fb, _ = facts(without(after, mb))
+    whole = {}
+    def everywhere(side):
+        if side not in whole: whole[side] = facts(before if side == "a" else after)[0]
+        return whole[side]
+    ta, tb, found = before, after, []
+    starts = {id(f): [x[3] for x in f] for f in (fa, fb)}
+    part = lambda fs, lo, hi: fs[bisect_left(starts[id(fs)], lo):bisect_left(starts[id(fs)], hi)]
     for (a1, a2), (b1, b2) in blocks(ta, tb):
-        part = lambda fs, lo, hi: [f for f in fs if lo <= f[3] < hi]
-        found += compare_part(part(na, a1, a2), part(nb, b1, b2), ta, tb, fa, fb, ta[a1:a2], tb[b1:b2])
+        pa, pb = part(fa, a1, a2), part(fb, b1, b2)
+        if pa or pb: found += compare_part(pa, pb, ta, tb, everywhere, ta[a1:a2], tb[b1:b2])
     seen, out = set(), []
     for f in sorted(found, key=lambda f: (f["at"] < 0, f["at"])):
         k = (f["kind"], f["was"], f["now"], f["line"])
@@ -269,7 +285,7 @@ def compare(before, after):
     return out
 
 
-def compare_part(fa, fb, ta, tb, every_a, every_b, pa, pb):
+def compare_part(fa, fb, ta, tb, everywhere, pa, pb):
     found = []
     def add(kind, old, new):
         text, f = (tb, new) if new else (ta, old)
@@ -280,14 +296,16 @@ def compare_part(fa, fb, ta, tb, every_a, every_b, pa, pb):
     def pair(kind, gone, new, lone_gone=True, lone_new=True):
         gone, new = list(gone), list(new)
         while gone and new:
-            g, n = max(((g, n) for g in gone for n in new), key=lambda p: (sum((near(ta, p[0][3]) & near(tb, p[1][3])).values()), -abs(gone.index(p[0]) - new.index(p[1]))))
+            # In a long rewritten passage the nearest few are compared, in reading order.
+            g, n = max(((g, n) for g in gone[:12] for n in new[:12]), key=lambda p: (sum((near(ta, p[0][3]) & near(tb, p[1][3])).values()), -abs(gone.index(p[0]) - new.index(p[1]))))
             add(kind, g, n); gone.remove(g); new.remove(n)
         if lone_gone:
             for g in gone: add(kind, g, None)
         if lone_new:
             for n in new: add(kind, None, n)
     for kind in ("amount", "percentage", "date", "time", "version", "quarter", "figure", "weekday"):
-        a, b, wa, wb = ([f for f in fs if f[0] == kind] for fs in (fa, fb, every_a, every_b))
+        a, b = ([f for f in fs if f[0] == kind] for fs in (fa, fb))
+        if not a and not b: continue
         qa, qb = ([("", k) for n, k in quiet_facts(t) if n == kind] for t in (pa, pb))
         def unique(rows):
             keep = []
@@ -300,9 +318,9 @@ def compare_part(fa, fb, ta, tb, every_a, every_b, pa, pb):
             other = lambda rows: {f[1][1] if f[0] == "amount" else f[1] for f in rows if f[0] in ("amount", "percentage")}
             gone = [f for f in gone if f[1][2] not in other(fb)]; new = [f for f in new if f[1][2] not in other(fa)]
         # A figure that only moved to another passage is still there. One that took another's place is a change.
-        if not (gone and new):
-            gone = [f for f in gone if not any(same(f[1], g[1], kind) for g in wb)]
-            new = [f for f in new if not any(same(f[1], g[1], kind) for g in wa)]
+        if bool(gone) != bool(new):
+            there = [g for g in everywhere("b" if gone else "a") if g[0] == kind]
+            gone, new = ([f for f in rows if not any(same(f[1], g[1], kind) for g in there)] for rows in (gone, new))
         pair(kind, gone, new, lone_gone=kind != "weekday", lone_new=kind != "weekday")
     ra, rb = [f for f in fa if f[0] == "rate"], [f for f in fb if f[0] == "rate"]
     pair("rate", [f for f in ra if f[1] not in {g[1] for g in rb}], [f for f in rb if f[1] not in {g[1] for g in ra}], False, False)
@@ -403,19 +421,17 @@ def hook():
     asked, answer = data.get("tool_input") or {}, data.get("tool_response")
     path = asked.get("file_path") or ""
     if not path.lower().endswith(PROSE) or os.path.getsize(path) > 1000000: return
-    after = read(path)
+    after, placed = read(path), True
     before = answer.get("originalFile") if isinstance(answer, dict) else None
     if not isinstance(before, str):
-        old, new = asked.get("old_string"), asked.get("new_string")
-        if isinstance(old, str) and isinstance(new, str): before = after.replace(new, old, -1 if asked.get("replace_all") else 1) if new else after + "\n" + old
-        else:
-            try: before = committed("HEAD", path)
-            except (ValueError, OSError): return
+        # Without the original file only the edited passage can be compared, so no line number is given.
+        before, after, placed = asked.get("old_string"), asked.get("new_string"), False
+        if not isinstance(before, str) or not isinstance(after, str): return
     if not before.strip(): return
     found = compare(before, after)
     if not found: return
     name = os.path.basename(path)
-    def listed(rows): return "\n".join(["  line %d: %s  (%s)" % (f["line"], say(f), f["kind"]) for f in rows[:8]] + (["  and %d more" % (len(rows) - 8)] if len(rows) > 8 else []))
+    def listed(rows): return "\n".join(["  %s%s  (%s)" % ("line %d: " % f["line"] if placed else "", say(f), f["kind"]) for f in rows[:8]] + (["  and %d more" % (len(rows) - 8)] if len(rows) > 8 else []))
     sure, look = [f for f in found if firm(f)], [f for f in found if not firm(f)]
     told = []
     if sure: told.append("A local check found that your edit of %s changed these facts:\n%s\nRestore every one that the author did not ask for. Name the ones you keep in your reply." % (name, listed(sure)))
@@ -445,7 +461,8 @@ def main(args):
         else: raise ValueError("give two files, or --git and a file")
     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
         print("changed_facts: %s" % e, file=sys.stderr); return 2
-    results = [dict(f, file=p, changed=firm(f)) for p, a, b in jobs for f in compare(a, b)]
+    try: results = [dict(f, file=p, changed=firm(f)) for p, a, b in jobs for f in compare(a, b)]
+    except Exception as e: print("changed_facts: could not compare these files (%s)" % type(e).__name__, file=sys.stderr); return 2
     if as_json: print(json.dumps(results, ensure_ascii=False, indent=1))
     elif not results: print("No changed figure, date, time, condition or degree of certainty found.")
     else:

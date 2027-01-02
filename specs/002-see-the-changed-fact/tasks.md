@@ -6,5 +6,5 @@
 - [x] T004 Prompt hook: prose against code
 - [x] T005 Test set by an independent writer, scored once, result published
 - [x] T006 README, skills, versions, status of spec 001
-- [ ] T007 Independent bug review on another model
+- [x] T007 Independent bug review on another model
 - [ ] T008 Twenty fresh reviewers

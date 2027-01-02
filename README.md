@@ -31,7 +31,7 @@ It needs Python 3.9 or later and nothing else. It runs on your computer and open
 ```
 python3 scripts/changed_facts.py draft-v1.docx draft-v2.docx    # Word, Markdown or plain text
 python3 scripts/changed_facts.py --git report.md                # what changed since the last commit
-python3 scripts/changed_facts.py --git main docs/*.md           # what changed since main
+python3 scripts/changed_facts.py --git origin/main docs/*.md    # what changed since any branch or commit
 ```
 
 The exit status is 1 when a fact changed and 0 when none did, so a build or a commit hook can stop on it. `--strict` also stops on a word that is worth a look, and `--json` gives the list to another program.
@@ -84,7 +84,7 @@ The [free revision checker](https://write.elara-cortex.com/revision-checker) on 
 | `check_revision`, `audit_text` and the writing guide with your text | The text you submit goes to the Elara service. While your account has AI credits, it also passes through Floot AI to a model provider |
 | A hosted rewrite | The same. The result can be collected for up to 60 minutes |
 
-Model providers and hosts keep their own logs under their own policies. Work is saved only when you choose to save it, and stays until you delete it. The details are in the [privacy policy](https://write.elara-cortex.com/privacy) and the [terms](https://write.elara-cortex.com/terms).
+Elara does not use submitted writing to train AI models. Model providers and hosts keep their own logs under their own policies. Work is saved only when you choose to save it, and stays until you delete it. The details are in the [privacy policy](https://write.elara-cortex.com/privacy) and the [terms](https://write.elara-cortex.com/terms).
 
 To switch both hooks off, set `ELARA_WRITER_HOOK=off` before you start Claude Code.
 
