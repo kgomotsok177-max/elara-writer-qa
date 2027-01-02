@@ -78,4 +78,4 @@ An author asks for formal approval or a hosted rewrite, or is preparing a conseq
 ## Assumptions
 
 - The hosted engine is not in this repository. Its own instructions, false alarms and response size need a separate server change.
-- The version stays at 10.1.22 because it tracks the server release.
+- The version tracks the server release. It was 10.1.22 when this was written and moved to 10.6.1 on 2 January 2027.
