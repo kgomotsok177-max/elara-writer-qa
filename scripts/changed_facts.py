@@ -31,8 +31,9 @@ CURRENCY = {"r": "ZAR", "zar": "ZAR", "rand": "ZAR", "rands": "ZAR", "$": "$", "
             "rs": "INR", "rs.": "INR", "rupees": "INR", "¥": "JPY", "dollars": "$", "ksh": "KES", "kes": "KES", "₦": "NGN", "ngn": "NGN", "chf": "CHF", "yen": "JPY", "jpy": "JPY", "yuan": "CNY", "naira": "NGN", "shillings": "KES", "francs": "CHF", "kroner": "KR", "kronor": "KR", "krona": "KR", "krone": "KR", "kr": "KR", "sek": "KR", "nok": "KR", "dkk": "KR", "pesos": "PESO", "reais": "BRL", "brl": "BRL", "r$": "BRL", "aed": "AED", "sgd": "SGD", "s$": "SGD", "hk$": "HKD", "zł": "PLN", "pln": "PLN", "won": "KRW", "₩": "KRW", "baht": "THB", "฿": "THB"}
 UNITS = ("square metre|square meter|square foot|square feet|millisecond|microsecond|working day|business day|calendar day|day|week|fortnight|month|year|hour|minute|second|kilometre|kilometer|metre|meter|mile|gram|litre|liter|"
          "tonne|ton|point|page|word|copy|copies|unit|seat|person|people|trip|session|night")
+UNITS = UNITS.replace(" ", "[ ]")     # TOKEN ignores a bare space
 TECH = r"(?-i:MB/s|Mb/s|GB/s|Gb/s|KB/s|kB/s|Mbps|Gbps|kbps|KiB|MiB|GiB|TiB|kB|KB|MB|GB|TB|PB|Kb|Mb|Gb|ms|µs|us|ns|secs?|s|mins?|hrs?|h|px|rem|em|pt|°C|°F|kWh|kW|MW|W|V|mA|Hz|kHz|MHz|GHz|rpm|rps|qps|cm|mm|km|m|mg|µg|mcg|kg|g|mL|ml|L|dB)(?![\w/])"
-WORDNUM = r"(?:(?:%s|%s|hundred|thousand|million|billion)(?:[ -]|\b)(?:and )?)+" % ("|".join(sorted(ONES, key=len, reverse=True)), "|".join(TENS))
+WORDNUM = r"(?:(?:%s|%s|hundred|thousand|million|billion)(?:[ -]|\b)(?:and[ ])?)+" % ("|".join(sorted(ONES, key=len, reverse=True)), "|".join(TENS))
 NUM = r"\d{1,3}(?:[ \u00a0\u202f'’]\d{3})+(?:[.,]\d+)?(?!\d)|\d+(?:[.,]\d+)*"
 CUR_PRE = r"(?:US\$|N\$|A\$|C\$|S\$|HK\$|R\$|[$€£₹¥₦₩฿]|\b(?:ZAR|USD|EUR|GBP|INR|KES|KSh|NGN|CHF|JPY|SEK|NOK|DKK|AED|SGD|BRL|PLN|kr|Rs\.?)\s?|\bR\s?(?=\d))"
 CUR_POST = r"(?:rands?|euros?|dollars|pounds|rupees|yen|yuan|naira|shillings|francs|kroner|kronor|krona|krone|pesos|reais|won|baht|ZAR|USD|EUR|GBP|INR|KES|NGN|CHF|JPY|SEK|NOK|DKK|AED|SGD|BRL|PLN|zł|kr|€)"
@@ -54,7 +55,7 @@ TOKEN = re.compile(r"""
  |(?P<pct>(?P<pn>%(NUM)s|%(WORDNUM)s)\s?(?:%%|percent\b|per\ cent\b))
  |(?P<money>(?P<c1>%(CUR_PRE)s)(?P<n1>%(NUM)s)(?:[ ]?(?P<g1>%(MAG)s))?|(?P<n2>%(NUM)s)(?:[ ](?P<g2>%(MAG)s))?\s?(?P<c2>%(CUR_POST)s)(?!\w))
  |(?P<wmoney>(?P<n3>%(WORDNUM)s)\s?(?P<c3>%(CUR_POST)s)(?!\w))
- |(?P<quarter>\bQ[1-4]\b|\b(?:first|second|third|fourth)\ quarter\b)
+ |(?P<quarter>\bQ[1-4]\b|\b(?:first|second|third|fourth)[ -]quarter\b)
  |(?P<version>\bv?\d+(?:\.\d+){2,}\b)
  |(?P<num>(?P<nn>%(NUM)s)(?:[ ](?P<g3>thousand|million|billion|lakh|crore)\b|(?P<g4>(?-i:k))\b)?(?:[ -]?(?:(?P<u1>(?:%(UNITS)s)s?)\b|(?P<u3>%(TECH)s)))?)
  |(?P<word>\b(?P<wn>%(WORDNUM)s)(?:[ -]?(?P<u2>(?:%(UNITS)s)s?)\b)?)
@@ -62,29 +63,30 @@ TOKEN = re.compile(r"""
 """ % globals(), re.I | re.X)
 
 # Phrases that decide how strong or how wide a statement is, longest first. Words of one class say the same thing.
-WHEN = r"(?=\s+(?:the end of |end of |noon|midnight|close of |\d{1,2}(?:[:h/]\d|\s?[ap]\.?m)|(?:19|20)\d\d-|%s|(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:the )?\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?%s))" % (MON, MON)
+WHEN = r"(?=\s+(?:the (?:end|close|start) of |end of |noon|midnight|close of |\d{1,2}(?:[:h/]\d|\s?[ap]\.?m)|(?:19|20)\d\d-|%s|(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:the )?\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?%s))" % (MON, MON)
 WORDS = "|".join(list(ONES) + list(TENS) + ["half"])
-SPAN = r"(?! ?(?:\d+|%s) (?:%s))(?= ?\W?\d)" % ("|".join(list(ONES) + list(TENS)), UNITS)
+SPAN = r"(?! ?(?:\d+|%s) (?:%s))(?= (?:the |a )?(?:[A-Z]{1,3}|[A-Z]{0,2}\W)? ?\d)" % ("|".join(list(ONES) + list(TENS)), UNITS)
 CLASSES = [
-    ("optional", r"optional|(?:not|n['’]t) (?:requires?|required|obliged|obligatory|mandatory|compulsory|necessary|need(?:ed)?)(?: to)?|no obligation|need not"),
-    ("at least", r"no (?:less|fewer) than|not (?:less|fewer) than|at least|a minimum of|minimum(?: of)?|or (?:more|longer|older|above)|no (?:sooner|earlier) than"),
-    ("at most", r"(?:cannot|can['’]t|may not|must not|shall not|not|never|no)(?: \w+){0,3} (?:more than|longer than|over|above|exceed(?:ing)?)|at most|a maximum of|maximum(?: of)?|up to|as (?:much|many) as|within|or (?:less|fewer|under)|limited to|limit of|size limit|capped at|cap of|ceiling of"),
+    ("optional", r"optional|(?:not|n['’]t) (?:requires?|required|obliged|obligatory|mandatory|compulsory|necessary|need(?:ed)?)(?: to)?|no obligation|(?:do|does|did)(?:n['’]t| not) (?:have|need) to|there(?: is|['’]s) no need(?: to)?|need(?: not|n['’]t)"),
+    ("at least", r"no (?:less|fewer) than|not (?:less|fewer) than|at least|a minimum of|minimum(?: of)?|or (?:more|longer|older|above)|no (?:sooner|earlier) than|or over|and (?:over|above)|(?:do|does|must|should|may|can)(?:n['’]t| not)(?: [\w']+){0,6} before" + WHEN),
+    ("at most", r"(?:cannot|can['’]t|may not|must not|shall not|not|never|no)(?: \w+){0,3} (?:more than|longer than|(?:over|above)(?= (?:the |a )?(?:[A-Z]{1,3}|[A-Z]{0,2}\W)? ?\d)|exceed(?:ing)?)|at most|a maximum of|maximum(?: of)?|up to|as (?:much|many) as|within|or (?:less|fewer|under)|limited to|limit of|size limit|capped at|cap of|ceiling of"),
     ("deadline", r"no later than|not later than|at the latest|on or before|(?:by|before|until)" + WHEN),
-    ("more than", r"more than|over" + SPAN + r"|above(?= ?\W?\d)|exceed(?:s|ing)?|in excess of|greater than|longer than"),
-    ("less than", r"less than|fewer than|under(?= ?\W?\d)|below(?= ?\W?\d)|shorter than"),
-    ("about", r"about(?= ?\W?(?:\d|%s))|approximately|approx\.?|around(?= ?\W?(?:\d|%s))|roughly|nearly|almost|an estimated|estimated|some(?= \d)|or so" % ((WORDS,) * 2)),
+    ("more than", r"more than|over" + SPAN + r"|above(?= (?:the |a )?(?:[A-Z]{1,3}|[A-Z]{0,2}\W)? ?\d)|exceed(?:s|ed|ing)?|beat(?:s|ing)?(?= (?:the |a )?(?:[A-Z]{1,3}|[A-Z]{0,2}\W)? ?\d)|surpass(?:es|ed|ing)?|in excess of|greater than|longer than"),
+    ("less than", r"less than|fewer than|under(?= (?:the |a )?(?:[A-Z]{1,3}|[A-Z]{0,2}\W)? ?\d)|below(?= (?:the |a )?(?:[A-Z]{1,3}|[A-Z]{0,2}\W)? ?\d)|shorter than"),
+    ("about", r"about(?= (?:the |a )?(?:[A-Z]{1,3}|[A-Z]{0,2}\W)? ?(?:\d|%s))|approximately|approx\.?|around(?= (?:the |a )?(?:[A-Z]{1,3}|[A-Z]{0,2}\W)? ?(?:\d|%s))|roughly|nearly|almost|just (?:under|over|short of)|close to(?= (?:the |a )?(?:[A-Z]{1,3}|[A-Z]{0,2}\W)? ?(?:\d|%s))|an estimated|estimated|some(?= \d)|or so" % ((WORDS,) * 3)),
     ("only", r"only|solely|exclusively|nothing but|no one but"),
     ("exception", r"unless|except(?: for| that| where| when)?|excluding|excludes?|other than|apart from|with the exception of|save for"),
-    ("condition", r"provided(?! (?:by|to|for|with|in|a|an|the|at|free))(?: that)?|providing that|on (?:the )?condition that|as long as|so long as|subject to(?! (?:a|an|the)? ?(?:\w+ )?(?:fee|charge|tax|levy|vat|rate|penalty|interest|fine)\b)|depend(?:s|ing|ent)? (?:on|upon)|conditional (?:on|upon)|contingent (?:on|upon)|in the event (?:that|of)|if|(?<!at )once|should(?= (?:you|the|any|a|we|it|this|they|your|that)\b(?! \w+ed\b))|pending"),
+    ("condition", r"provided(?! (?:by|to|for|with|in|a|an|the|at|free))(?: that)?|providing that|on (?:the )?condition that|as long as|so long as|subject to(?! (?:a|an|the)? ?(?:\w+ )?(?:fee|charge|tax|levy|vat|rate|penalty|interest|fine)\b)|depend(?:s|ing|ent)? (?:on|upon)|conditional (?:on|upon)|contingent (?:on|upon)|in the event (?:that|of)|if|(?<!at )(?<!only )once(?! (?:a|an|per|every|each|more|again|only|before|in)\b)|should(?= (?:you|the|any|a|we|it|this|they|your|that)\b(?! \w+ed\b))|pending"),
     ("barred", r"may not|must not|mustn['’]t|shall not|cannot|can['’]?t|can not|(?:is|are|be) not (?:permitted|allowed)(?: to)?|(?:is|are|be) (?:prohibited|forbidden|barred)(?: from)?|prohibited|forbidden|not permitted|not allowed|unable to|not able to"),
     ("unlikely", r"unlikely|not likely|not expected"),
     ("able", r"can|able to|(?:permitted|allowed|entitled)(?: to)?|option to|open to|eligible"),
     ("possible", r"(?<!\d )(?<!\dth )may(?! \d)(?= \w)|might|could(?! you)|possibly|perhaps|potential(?:ly)?|possible|possibility|maybe"),
-    ("likely", r"likely|probably|(?:is|are|was|were) expected(?: to)?|expect(?:s|ed)?(?: (?!no\b|not\b)\w+){0,3} to|expected|anticipat(?:e|es|ed)|suggests|suggest that|appears?(?: to)?|seems?(?: to)?|indicates?"),
+    ("likely", r"likely|probably|(?:is|are|was|were) expected(?: to)?|expect(?:s|ed)?(?: (?!no\b|not\b)\w+){0,3} to|expected|anticipat(?:e|es|ed)|suggests?|appears?(?: to)?|seems?(?: to)?|indicates?"),
     ("advised", r"should|recommend(?:s|ed|ation)?|advis(?:e|es|ed)|encourag(?:e|es|ed)|urged?|ought to"),
     ("intended", r"plan(?:s|ned|ning)? to|aim(?:s|ing)? to|intend(?:s|ed)? to|hop(?:e|es|ed|ing) to|propos(?:e|es|ed|ing) to|target(?:s|ing)? "),
     ("required", r"must|required(?: to)?|requires?|ha(?:s|ve) to|needs? to|obliged to|obligat(?:ed|ion)(?: to)?|mandatory|compulsory|shall|essential"),
     ("certain", r"will|guarantee(?:s|d)?|definitely|certainly|['’]ll|(?:is|are) going to|proves?|proven?|demonstrates?|commit(?:s|ted)? to|confirmed"),
+    ("free", r"(?:at )?no (?:extra |additional )?(?:charge|cost)|free of charge|without charge"),
     ("negative", r"not|n['’]t|never|no|none|nobody|nothing|neither|nor|without"),
     ("all", r"all|every|entire|always"),
     ("some", r"some|several|a few|sometimes|occasionally"),
@@ -98,7 +100,7 @@ OPPOSITES = [(r"enabl(?:e|es|ed|ing)", r"disabl(?:e|es|ed|ing)"), (r"true", r"fa
              (r"accept(?:s|ed)?|approv(?:e|es|ed)", r"reject(?:s|ed)?|refus(?:e|es|ed)"), (r"refundable", r"non-?refundable"), (r"credit(?:s|ed)?", r"debit(?:s|ed)?")]
 STRENGTH = ("possible", "likely", "unlikely", "advised", "intended", "required", "certain")
 DENIAL = ("negative", "barred", "exception", "only", "unlikely")
-SOFT_NO = re.compile(r"\b(?:un(?:able|available|paid|signed|confirmed|known|changed|affected|approved|resolved|clear)|refus\w+|declin\w+|fail(?:s|ed)? to|lack(?:s|ed|ing)?|absen\w+|missing|free of|outstanding|void|exclud\w+|avoid\w*|neither|stop\w*|(?:still|yet) to(?: be)?)\b", re.I)
+SOFT_NO = re.compile(r"\b(?:un(?:able|available|paid|signed|confirmed|known|changed|affected|approved|resolved|clear)|refus\w+|declin\w+|fail(?:s|ed)? to|lack(?:s|ed|ing)?|absen\w+|missing|free of|outstanding|void|exclud\w+|avoid\w*|disregard\w*|ignor\w+|invalid|ineligible|neither|stop\w*|(?:still|yet) to(?: be)?)\b", re.I)
 FENCED = re.compile(r"```.*?```|~~~.*?~~~|`[^`\n]+`", re.S)
 LINK = re.compile(r"https?://[^\s)>\]\"']+")
 SKIP = re.compile(r"https?://\S+|^#+[ \t]+\d+(?:\.\d+)*\.?(?=\s)|\]\([^)\s]+\)|<!--.*?-->|^[ \t]*\d{1,2}[.)](?=\s)", re.S | re.M)
@@ -142,6 +144,11 @@ def quiet_facts(text):
     for m in re.finditer(r"\b(a|an|one|two|three|four|five|six|seven|eight|nine)[- ](third|quarter|fifth|sixth|eighth|tenth)s?\b(?! (?:of an hour|day|of (?:%s)))" % MON, text, re.I):
         n = {"a": 1, "an": 1}.get(m.group(1).lower()) or ONES[m.group(1).lower()]
         out.append(("percentage", round(n / parts[m.group(2).lower()] * 100, 2)))
+    # "the fifth day of each month" and "the 5th"; "¥1.2–1.4 billion" holds two amounts.
+    for m in re.finditer(r"\b(%s)\b" % ORDS, text, re.I): out.append(("figure", (float(ORDINALS[m.group(1).lower()]), "", float(ORDINALS[m.group(1).lower()]))))
+    for m in re.finditer(r"(%s) ?\d[\d.,]* ?[-\u2013] ?(\d[\d.,]*)(?: ?(%s))?" % (CUR_PRE, MAG), text, re.I):
+        c, v = m.group(1).strip().lower(), figure(m.group(2), True)
+        if v is not None: out.append(("amount", (CURRENCY.get(c, c), round(v * SCALE.get((m.group(3) or "").lower(), 1), 4))))
     return out
 
 
@@ -157,7 +164,7 @@ def lasting(v, u):
 
 def unit(u):
     u = re.sub(r"s$", "", (u or "").lower())
-    return {"business day": "working day", "copie": "copy", "people": "person", "kilometre": "km", "kilometer": "km", "meter": "metre", "liter": "litre"}.get(u, u)
+    return {"business day": "working day", "calendar day": "day", "copie": "copy", "people": "person", "kilometre": "km", "kilometer": "km", "meter": "metre", "liter": "litre"}.get(u, u)
 
 
 def month(m): return MONTHS[m.lower().strip(".")[:3]]
@@ -197,7 +204,7 @@ def facts(text):
             v = figure(n, True); scale = scale or shared.get(m.start("n1") if g["n1"] else m.start("n2"))
             kind, key = "amount", (CURRENCY.get(c, c), None if v is None else round(v * SCALE.get((scale or "").lower(), 1), 4))
         elif g["wmoney"]: kind, key = "amount", (CURRENCY[g["c3"].lower()], round(words_to_number(g["n3"]), 4))
-        elif g["quarter"]: kind, key = "quarter", ORDINALS.get(g["quarter"].split()[0].lower()) or int(g["quarter"][1])
+        elif g["quarter"]: kind, key = "quarter", ORDINALS.get(re.split("[ -]", g["quarter"])[0].lower()) or int(g["quarter"][1])
         elif g["version"]: kind, key = "version", g["version"].lower().lstrip("v")
         elif g["num"]:
             v = figure(g["nn"])
@@ -410,7 +417,11 @@ def compare_part(fa, fb, ta, tb, everywhere, pa, pb):
     if diff["barred"] < 0 < diff["advised"]: gone = take(("barred",), -1)
     if diff["able"] > 0 or diff["barred"] > 0 or diff["optional"] > 0: gone = [f for f in gone if f[1] not in ("possible", "required")] if not new else gone
     if diff["able"] < 0 or diff["barred"] < 0 or diff["optional"] < 0: new = [f for f in new if f[1] not in ("possible", "required")]
-    if gone and new: pair("certainty", gone, new, False, False)
+    duty = [f for f in (wb if diff["optional"] < 0 else wa) if f[1] == "required"]
+    if diff["optional"] * diff["required"] < 0 and duty and denial == 0:
+        free = [f for f in (wa if diff["optional"] < 0 else wb) if f[1] == "optional"]
+        pair("certainty", *((free[:1], duty[:1]) if diff["optional"] < 0 else (duty[:1], free[:1])))
+    elif gone and new: pair("certainty", gone, new, False, False)
     elif not new:
         for f in gone:
             if f[1] in ("possible", "likely", "unlikely", "intended") and not cb[f[1]] and not (f[1] == "possible" and re.match(r"may (?!be|have|not)", ta[f[3]:f[3] + 9], re.I)): add("certainty", f, None)
@@ -427,7 +438,12 @@ def compare_part(fa, fb, ta, tb, everywhere, pa, pb):
     elif denial and min(have) and diff["only"] + diff["exception"] and diff["negative"] + diff["barred"] == 0:
         pair("condition", take(("only", "exception"), -1), take(("only", "exception"), 1))
     limits = ("at least", "at most", "more than", "less than", "about", "deadline")
+    over = lambda t: bool(re.search(r"\bover \W?\d", t, re.I))
+    unsaid = lambda rows, t: [f for f in rows if not (f[1] == "more than" and over(t))]
     gone, new = [f for f in take(limits, -1) if not cb[f[1]]], [f for f in take(limits, 1) if not ca[f[1]]]
+    span = lambda f, t: f[2].lower() == "until" and re.search(r"\bfrom [^;\n]{1,30}$", t[max(0, f[3] - 34):f[3]], re.I)
+    gone, new = [f for f in gone if not span(f, ta)], [f for f in new if not span(f, tb)]
+    gone, new = unsaid(gone, pb), unsaid(new, pa)
     # "Less than 10" and "under 10 at most" differ by nothing a reader would act on unless both sides name a limit.
     pair("limit", gone, new)
     if diff["condition"] and not (ca["condition"] and cb["condition"]) and denial * diff["condition"] >= 0 and not re.search(r"\b(?:after|until|when|where|who|anyone|whenever|in case|upon|on approval)\b", pb if diff["condition"] < 0 else pa, re.I):
