@@ -2,10 +2,11 @@
 # The figure check: bash tests/figures.sh
 cd "$(dirname "$0")/.." || exit 1
 d=$(mktemp -d); fail=0
+awk -F'\t' 'NF != 3 || $2 == "" || $3 == "" { print "FAIL row " NR " needs three fields"; bad = 1 } END { exit bad }' tests/figures.tsv || fail=1
 while IFS=$'\t' read -r want before after || [ -n "$want" ]; do
   printf '%s\n' "$before" > "$d/a"; printf '%s\n' "$after" > "$d/b"
   python3 scripts/changed_figures.py "$d/a" "$d/b" > "$d/out" 2>&1; code=$?
-  [ "$code" = "$([ "$want" = replaced ] && echo 1 || echo 0)" ] && echo "ok   $want: $after" || { echo "FAIL $want: $before -> $after"; cat "$d/out"; fail=1; }
+  [ "$code" = "$([ "$want" = replaced ] && echo 1 || echo 0)" ] && ! grep -q Traceback "$d/out" && echo "ok   $want: $after" || { echo "FAIL $want: $before -> $after"; cat "$d/out"; fail=1; }
 done < tests/figures.tsv
 python3 scripts/changed_figures.py "$d/none" "$d/b" 2>/dev/null; [ $? = 2 ] && echo "ok   a missing file gives 2" || { echo "FAIL missing file"; fail=1; }
 printf 'Line one.\nPay R5.\n' > "$d/a"; printf 'Line one.\nPay R6.\n' > "$d/b"

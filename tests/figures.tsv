@@ -38,3 +38,7 @@ silent	Soldiers march 3 miles.	Soldiers march three miles.
 replaced	Check-in opens at 2 p.m. and check-out is by 11 a.m. Luggage can be left at the desk.	Guests may leave luggage at the desk. Rooms are ready from 2 p.m. and must be vacated by 10 a.m.
 replaced	The museum is closed on Mondays.	The museum does not open on Sundays.
 silent	The room is 1 ft wide.	The room is 12 inches wide.
+replaced	The fee is R100 and the fine is R100.	The fee is R100 and the fine is R200.
+replaced	We will pay on may 3.	We will pay on june 3.
+replaced	R10. R20.	R10. R25.
+replaced	Use 3 litres of oil.	Use 3 gallons of oil.

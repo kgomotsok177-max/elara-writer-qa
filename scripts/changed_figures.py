@@ -21,7 +21,7 @@ def compare(before, after):
     steps, spans = SequenceMatcher(None, [x[1] for x in a], [x[1] for x in b], autojunk=len(a) * len(b) > 10 ** 7).get_opcodes(), []
     words = lambda x: set(re.findall(r"[a-z]{3,}", x[1].lower()))
     for tag, i, j, k, l in steps:       # the same sentences in the same order, as in a table, are compared one by one
-        paired = j - i == l - k and all(len(words(x) & words(y)) * 2 >= min(len(words(x)), len(words(y))) for x, y in zip(a[i:j], b[k:l]))
+        paired = j - i == l - k and all(words(x) and words(y) and len(words(x) & words(y)) * 2 >= min(len(words(x)), len(words(y))) for x, y in zip(a[i:j], b[k:l]))
         if tag != "equal": spans += [((i + n, i + n + 1), (k + n, k + n + 1)) for n in range(j - i)] if paired else [((i, j), (k, l))]
     def side(text, cuts, which):
         every, rows, index = figures.facts(text), [], {}
@@ -30,11 +30,15 @@ def compare(before, after):
             for start, s in cuts[slice(*span[which])]:
                 mine = every[bisect_left(at, start):bisect_left(at, start + len(s))]
                 rows += [(n, set(w[:5] for w in re.findall(r"[a-z]{3,}", text[max(start, f[3] - 70):min(start + len(s), f[3] + 70)].lower())), f) for f in mine]
-                for k, v in [f[:2] for f in mine] + figures.said(s):
-                    for m in figures.marks(k, v): index.setdefault(m, []).append((k, v))
+                for entry in [[*f[:2], 1] for f in mine] + [[k, v, 10 ** 9] for k, v in figures.said(s)]:
+                    for m in figures.marks(*entry[:2]): index.setdefault(m, []).append(entry)
         return rows, index
     (ra, ia), (rb, ib) = side(before, a, 0), side(after, b, 1)
-    gone, new = ([x for x in rows if not any(figures.same(*x[2][:2], *y) for m in figures.marks(*x[2][:2]) for y in index.get(m, ()))] for rows, index in ((ra, ib), (rb, ia)))
+    def lone(x, index):     # each figure on the other side answers one on this side, so a repeated R100 cannot hide a changed one
+        entry = next((e for m in figures.marks(*x[2][:2]) for e in index.get(m, ()) if e[2] and figures.same(*x[2][:2], *e[:2])), None)
+        if entry: entry[2] -= 1
+        return not entry
+    gone, new = [x for x in ra if lone(x, ib)], [x for x in rb if lone(x, ia)]
     out, byspan = [], {}
     for x in new: byspan.setdefault(x[0], []).append(x)
     def score(g, n):        # the same passage, or one that moved and still has its words
@@ -51,7 +55,7 @@ def compare(before, after):
 def main(args):
     if len(args) != 2: print(__doc__.strip()); return 2
     try:
-        old, new = (open(p, encoding="utf-8").read() for p in args)
+        with open(args[0], encoding="utf-8") as a, open(args[1], encoding="utf-8") as b: old, new = a.read(), b.read()
     except (OSError, ValueError) as e: print("changed_figures: %s" % e, file=sys.stderr); return 2
     found = compare(old, new)
     for f in found: print("line %-4d %-10s %s  ->  %s" % (f["line"], f["kind"], f["was"], f["now"]))

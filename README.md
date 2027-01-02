@@ -34,7 +34,7 @@ To switch the hook off, set the environment variable `ELARA_WRITER_HOOK=off` bef
 python3 scripts/changed_figures.py before.txt after.txt
 ```
 
-It names every figure, amount, percentage, date or time that an edit replaced with another, and the line it is on:
+It names the figures, amounts, percentages, dates and times that an edit replaced with others, and the line each is on:
 
 ```
 line 2    amount     R1 250  ->  R1 520
@@ -44,7 +44,7 @@ It needs Python 3.9 or later, no account and no connection. The same value writt
 
 It does not judge wording. A "may" that became "will" passes in silence, so read the edit as well, or ask for `check_revision`.
 
-**How often is it right?** An AI model that had not seen the tool wrote 120 edits, and we scored them once, on 2 January 2027. It named 54 of the 60 replaced figures and wrongly flagged 5 of the 60 other edits. An earlier version, on an earlier set, named 53 of 60 and flagged 1. We fixed some of the misses afterwards, so a score you repeat today will be better than it should be. See the mistakes with `python3 tests/figures_score.py tests/figures-unseen-2.jsonl --show`. The [limits](specs/003-changed-figures/spec.md#limits) are written down.
+**How often is it right?** An AI model that had not seen the tool wrote 120 edits, and we scored them once, on 2 January 2027. It named 54 of the 60 replaced figures and wrongly flagged 5 of the 60 other edits. An earlier version, on an earlier set, named 53 of 60 and flagged 1. Those are the first scores. We fixed some of the misses afterwards, so a run today gives a better number, which proves nothing. See the mistakes with `python3 tests/figures_score.py tests/figures-unseen-2.jsonl --show`. The [limits](specs/003-changed-figures/spec.md#limits) are written down.
 
 ## Where your text goes
 
