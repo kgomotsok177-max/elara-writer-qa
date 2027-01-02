@@ -28,6 +28,16 @@ The assistant does the writing, and Elara Shakespeare QA guides it and checks fa
 
 To switch the hook off, set the environment variable `ELARA_WRITER_HOOK=off` before starting Claude Code, or disable the plugin.
 
+## Where your text goes
+
+| What you use | What leaves your computer |
+|---|---|
+| The prompt hook | Nothing. When you ask for an edit of prose, it tells Claude to follow the writing guide, and to send your text to the Elara service only if you ask or agree |
+| `check_revision`, `audit_text`, or `get_writing_rules` with your text | The text you submit goes to the Elara service. While your account has AI credits, it also passes through Floot AI to a model provider |
+| A hosted rewrite | The same. The result can be collected for up to 60 minutes and is deleted some time after that |
+
+Elara does not use submitted writing to train AI models. Model providers and hosts keep their own logs under their own policies. Work is saved only when you choose to save it, and stays until you delete it. The details are in the [privacy policy](https://write.elara-cortex.com/privacy) and the [terms](https://write.elara-cortex.com/terms).
+
 ## Install in Gemini CLI
 
 ```
