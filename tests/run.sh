@@ -101,9 +101,9 @@ ok "every manifest has one version" '[ "$(grep -hoE "\"version\": \"[0-9.]+\"" .
 
 echo "# Practice edits, used while the check was written"
 python3 tests/score.py tests/practice.jsonl
-echo "# The fourth unseen set, as the README states it for today's code"
-score=$(python3 tests/score.py tests/unseen-4.jsonl); echo "$score"
-ok "42 listed as changed, 53 listed, 7 missed" 'grep -q "60, of which listed as changed 42, listed at all 53, missed 7" <<< "$score"'
-ok "5 and 15 of the faithful edits" 'grep -q "60, of which listed as changed 5, listed at all 15" <<< "$score"'
+echo "# The fifth unseen set, as the README states it"
+score=$(python3 tests/score.py tests/unseen-5.jsonl); echo "$score"
+ok "32 listed as changed, 46 listed, 14 missed" 'grep -q "60, of which listed as changed 32, listed at all 46, missed 14" <<< "$score"'
+ok "11 and 27 of the faithful edits" 'grep -q "60, of which listed as changed 11, listed at all 27" <<< "$score"'
 [ $fail -eq 0 ] && echo "All tests passed." || echo "Some tests failed."
 exit $fail

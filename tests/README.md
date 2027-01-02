@@ -8,9 +8,10 @@ Each set was written by an AI model that had not seen the check, and was opened 
 | `unseen-2.jsonl` | the second version | 51 of 60 | 14 of 60 |
 | `unseen-3.jsonl` | the third version | 58 of 60 | 15 of 60 |
 | `unseen-4.jsonl` | the fourth version, commit 3530fc7 | 53 of 60 | 21 of 60 |
+| `unseen-5.jsonl` | the fifth version, commit d559fd1 | 46 of 60 | 27 of 60 |
 
 After the third score, the findings were split into two lists, "changed" and "worth a look". On the fourth set, "changed" alone listed 44 of the 60 changed facts and 12 of the 60 faithful edits at the first score.
 
-Number formats that the fourth set showed to be misread were fixed afterwards. Today's code therefore does better on every set than its first score, and that improvement proves little. A new set would be needed to measure it.
+The fifth version was tuned on the first four sets. On the fourth it then reached 54 of 60, with 6 faithful edits listed. On the unseen fifth set it did no better than the version before it, which lists 45 of 60 and 28 of 60. Adding word rules fixes the edits we have seen and does not carry over to new ones.
 
-Repeat a score with `python3 tests/score.py tests/unseen-4.jsonl --show`, which prints every mistake. The sets are made up, in English, and short. Your texts will differ. `practice.jsonl` was written together with the check and proves nothing about it.
+Repeat a score with `python3 tests/score.py tests/unseen-5.jsonl --show`, which prints every mistake. The sets are made up, in English, and short. Your texts will differ. `practice.jsonl` was written together with the check and proves nothing about it.
