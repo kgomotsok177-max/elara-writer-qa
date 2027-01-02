@@ -31,7 +31,7 @@ TOKEN = re.compile(r"""
  |(?P<pct>(?P<pn>%(NUM)s|%(WORDNUM)s)\s?(?:%%|percent\b|per\ cent\b))
  |(?P<money>(?P<c1>%(CUR_PRE)s)(?P<n1>%(NUM)s)(?:[ ]?(?P<g1>%(MAG)s))?|(?P<n2>%(NUM)s)(?:[ ]?(?P<g2>%(MAG)s))?\s?(?P<c2>%(CUR_POST)s)(?!\w))
  |(?P<quarter>\bQ[1-4]\b|\b(?:first|second|third|fourth)[ -]quarter\b)
- |(?P<num>(?P<nn>%(NUM)s)(?:[ ](?P<g3>thousand|million|billion|lakh|crore)\b|(?P<g4>(?-i:k))\b)?(?:[ -]?(?:(?P<u1>(?:%(UNITS)s)s?)\b|(?P<u3>%(TECH)s)))?)
+ |(?P<num>(?P<nn>%(NUM)s)(?:[ ](?P<g3>thousand|million|billion|lakh|crore)\b|(?P<g4>(?-i:k))\b)?(?:[ -]?(?:(?P<u1>(?:%(UNITS)s)s?)\b|(?P<u3>%(TECH)s))|(?P<nth>st|nd|rd|th)\b)?)
  |(?P<word>\b(?P<wn>%(WORDNUM)s)(?:[ -]?(?P<u2>(?:%(UNITS)s)s?)\b)?)
  |(?P<wday>\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b)
 """ % globals(), re.I | re.X)
@@ -64,7 +64,7 @@ def lasting(v, u):
     u = {"millisecond": "ms", "microsecond": "µs", "square feet": "square foot", "square meter": "square metre", "s": "second", "sec": "second", "secs": "second", "min": "minute", "mins": "minute", "h": "hour", "hr": "hour", "hrs": "hour", "mL": "ml", "kB": "KB", "mcg": "µg", "us": "µs", "ft": "foot"}.get(u, u)
     n, to = {"minute": (60, "second"), "hour": (3600, "second"), "ms": (0.001, "second"), "µs": (1e-6, "second"), "ns": (1e-9, "second"), "year": (12, "month"), "week": (7, "day"), "fortnight": (14, "day"),
              "kg": (1000, "g"), "gram": (1, "g"), "km": (1000, "metre"), "m": (1, "metre"), "cm": (0.01, "metre"), "mm": (0.001, "metre"), "L": (1000, "ml"), "litre": (1000, "ml"), "cl": (10, "ml"), "foot": (12, "inch")}.get(u, (1, u))
-    return (round(v * n, 10), to, v)
+    return (round(v * n, 10), to, v if u != "ordinal" else "%gth" % v)     # so that fifth never equals a plain 5
 
 def unit(u):
     u = re.sub(r"s$", "", (u or "").lower())
@@ -75,7 +75,7 @@ def said(text):
     out = [f or ("figure", lasting(1.0, next(g for g in m.groups() if g).lower())) for p, f in FRACTIONS for m in re.finditer(r"\b(?:%s)\b" % p, text, re.I)]
     for m in re.finditer(r"\b(an?|one|two|three|four|five|seven|nine)[- ](third|quarter|fifth|sixth|eighth|tenth)s?\b", text, re.I):
         out.append(("percentage", round((ONES.get(m.group(1).lower()) or 1) / (4 if m.group(2).lower() == "quarter" else ORDINALS[m.group(2).lower()]) * 100, 2)))
-    for m in re.finditer(r"\b(%s)\b(?= (?:day|of)\b|[.,;)]|$)" % "|".join(ORDINALS), text, re.I): out.append(("figure", (float(ORDINALS[m.group(1).lower()]), "", float(ORDINALS[m.group(1).lower()]))))
+    out += [("figure", lasting(float(ORDINALS[m.group().lower()]), "ordinal")) for m in re.finditer(r"\b(?:%s)\b" % "|".join(ORDINALS), text, re.I)]
     for m in re.finditer(r"(%s) ?\d[\d.,]* ?[-\u2013] ?(\d[\d.,]*)(?: ?(%s))?" % (CUR_PRE, MAG), text, re.I):
         out.append(("amount", (CURRENCY.get(m.group(1).strip().lower()), round((figure(m.group(2), True) or 0) * SCALE.get((m.group(3) or "").lower(), 1), 4))))
     return out
@@ -100,7 +100,7 @@ def facts(text):
             n, scale, v = ("n1" if g["n1"] else "n2"), g["g1"] or g["g2"], figure(g["n1"] or g["n2"], True)
             c = (g["c1"] or g["c2"]).strip().lower(); kind, key = "amount", (CURRENCY.get(c, c), round((v or 0) * SCALE.get((scale or shared.get(m.start(n)) or "").lower(), 1), 4))
         elif g["quarter"]: kind, key = "quarter", ORDINALS.get(re.split("[ -]", g["quarter"])[0].lower()) or int(g["quarter"][1])
-        elif g["num"]: kind, key = "figure", lasting(round((figure(g["nn"]) or 0) * SCALE.get((g["g3"] or g["g4"] or "").lower(), 1), 4), unit(g["u1"]) or g["u3"] or "")
+        elif g["num"]: kind, key = "figure", lasting(round((figure(g["nn"]) or 0) * SCALE.get((g["g3"] or g["g4"] or "").lower(), 1), 4), unit(g["u1"]) or g["u3"] or g["nth"] and "ordinal" or "")
         elif g["word"]:
             v, u = words_to_number(g["wn"]), unit(g["u2"])
             if v and (v > 1 or u): kind, key = "figure", lasting(round(v, 4), u)
@@ -109,7 +109,7 @@ def facts(text):
 
 DOLLARS = {"$", "USD", "AUD", "CAD", "NAD", "SGD", "HKD"}
 def same(k, a, j, b):
-    """A plain 12 also answers R12 and 12%. A third is 33%, and $5 is A$5."""
+    """A plain 12 also answers R12 and 12%. A third is 33%, and $5 is A$5. Fifth is 5th and nothing else."""
     if k != j: return "figure" in (k, j) and bare(k, a) == bare(j, b)
     if k == "date" and len(a) + len(b) == 7: return {*a[:2]} == {*b[:2]} and (None in (a[2], b[2]) or a[2] % 100 == b[2] % 100)
     if k == "date": return a[:2] == b[:2] and (a[2] == b[2] or None in (a[2], b[2]))
