@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Elara Shakespeare QA: point the assistant at the writing guide when the prompt asks to improve prose.
 # Reads the UserPromptSubmit event on stdin; prints one line of context or nothing. Never blocks.
-[ "${ELARA_WRITER_HOOK:-on}" = "off" ] && exit 0
+case "${ELARA_WRITER_HOOK:-on}" in off|check) exit 0;; esac   # "check" keeps the check after each edit
 input=$(cat | tr '\n\r' '  ')
 prompt=$(printf '%s' "$input" | sed -nE 's/.*"prompt"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p')
 prompt=$(printf '%s' "$prompt" | sed -E 's/\\[nrt]/ /g')   # a line break arrives as the two characters \\n
@@ -17,5 +17,5 @@ here='\b(this|it|that|these|the following)\b'
 asks "$verbs" || exit 0
 asks "$source" && exit 0
 asks "$writing" || { asks "$code" && exit 0; asks "$here" || exit 0; }
-echo "Elara Shakespeare QA plugin: this looks like a request to improve prose. Unless it is about code or the user has asked you not to use Elara Shakespeare QA, load the evidence-led-writing skill and write the edit yourself. If the text carries names, dates, amounts, conditions or degrees of certainty, call mcp__elara-writer-qa__check_revision once with the original as source and your edit as candidate. That call sends both texts to the Elara service, so leave it out if the user wants the text kept on this computer. Do not call refine_writing unless the user asks for a hosted rewrite."
+echo "Elara Shakespeare QA plugin: this looks like a request to improve prose. Unless it is about code or the user has asked you not to use Elara Shakespeare QA, load the evidence-led-writing skill and write the edit yourself. When the edit is in a file, a local check lists the facts it changed. Do not send the text to the Elara service unless the user asks for it or has agreed in this conversation: if the text carries facts that matter, offer check_revision in one line. Do not call refine_writing unless the user asks for a hosted rewrite."
 exit 0

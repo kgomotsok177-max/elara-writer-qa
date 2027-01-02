@@ -29,7 +29,7 @@ The edit also turned `R12 000` into `R12,000`, `12%` into `12 percent` and `prov
 It needs Python 3.9 or later and nothing else. It runs on your computer and opens no network connection: [read the file](scripts/changed_facts.py).
 
 ```
-python3 scripts/changed_facts.py draft-v1.docx draft-v2.docx    # Word, Markdown or plain text
+python3 scripts/changed_facts.py draft-v1.docx draft-v2.docx    # Word with footnotes, Markdown, text
 python3 scripts/changed_facts.py --git report.md                # what changed since the last commit
 python3 scripts/changed_facts.py --git origin/main docs/*.md    # what changed since any branch or commit
 ```
@@ -42,7 +42,7 @@ The exit status is 1 when a fact changed and 0 when none did, so a build or a co
 /plugin install elara-writer-qa --marketplace kgomotsok177-max/elara-writer-qa
 ```
 
-From then on the same check runs by itself each time Claude edits a Markdown or text file. You see what changed, and Claude is asked to restore anything that you did not ask for. It stays silent for code and for edits that changed no fact.
+From then on the same check runs by itself each time Claude edits a Markdown or text file. You see what changed, and Claude is asked to restore anything that you did not ask for. It stays silent for code files. Claude Code loads both hooks, and the tests replay its edit record. We have not yet watched them in a signed-in session.
 
 Before version 2.1.275 of Claude Code, use two commands: `/plugin marketplace add kgomotsok177-max/elara-writer-qa`, then `/plugin install elara-writer-qa@elara-writing`.
 
@@ -61,7 +61,7 @@ Repeat the count, and see every mistake, with `python3 tests/score.py tests/unse
 
 ## What it cannot see, and what the hosted service adds
 
-The local check compares words and figures. It does not read meaning, so a swapped name, a reversed comparison or a claim credited to the wrong person gets past it.
+The local check compares words, figures, settings in code blocks and links. It notices two figures that changed places when their labels are near. It does not read meaning, so a swapped name, "delivery" turned into "order", or a claim credited to the wrong person gets past it.
 
 The plugin also connects Claude Code and Gemini CLI to the hosted service at [write.elara-cortex.com](https://write.elara-cortex.com/), where an independent reader compares both versions for meaning. In its closing test on 80 unseen edits it missed none of the 40 real changes and questioned 9 of the 40 faithful ones ([release 10.3.0](https://write.elara-cortex.com/releases)). Your assistant also gets a writing guide that works out the sums and dates in your text before it writes, and a full rewrite when you ask for one.
 
@@ -72,7 +72,7 @@ The [free revision checker](https://write.elara-cortex.com/revision-checker) on 
 | Plan | Price a month | Writing checks | AI reviews |
 |---|---|---|---|
 | Local check | Free, no account | No limit | |
-| Free | $0 | 500 | 20 |
+| Free | $0 | 500 | Up to 20 |
 | Essential and Professional | $7 and $18 | [See the plans](https://write.elara-cortex.com/#pricing) | |
 
 ## Where your text goes
@@ -80,13 +80,13 @@ The [free revision checker](https://write.elara-cortex.com/revision-checker) on 
 | What you use | What leaves your computer |
 |---|---|
 | `changed_facts.py` and the check after each edit | Nothing |
-| The prompt hook | Nothing. It reads your prompt and, when you ask for an edit of prose, adds one line that points Claude at the writing guide |
+| The prompt hook | Nothing. When you ask for an edit of prose, it tells Claude to follow the writing guide, and to send your text to the Elara service only if you ask or agree |
 | `check_revision`, `audit_text` and the writing guide with your text | The text you submit goes to the Elara service. While your account has AI credits, it also passes through Floot AI to a model provider |
-| A hosted rewrite | The same. The result can be collected for up to 60 minutes |
+| A hosted rewrite | The same. The result can be collected for up to 60 minutes and is deleted some time after that |
 
 Elara does not use submitted writing to train AI models. Model providers and hosts keep their own logs under their own policies. Work is saved only when you choose to save it, and stays until you delete it. The details are in the [privacy policy](https://write.elara-cortex.com/privacy) and the [terms](https://write.elara-cortex.com/terms).
 
-To switch both hooks off, set `ELARA_WRITER_HOOK=off` before you start Claude Code.
+To switch both hooks off, set `ELARA_WRITER_HOOK=off` before you start Claude Code. Set it to `check` to keep only the local check.
 
 ## When something else suits you better
 

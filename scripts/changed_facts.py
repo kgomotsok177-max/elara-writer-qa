@@ -13,7 +13,7 @@ Add --json for a machine-readable list. Exit status: 0 no changed fact, 1 a chan
 a word worth a look also gives 1.
 
 It runs on this computer, needs no account and opens no network connection. It compares words and figures and does not
-understand a sentence: a swapped name or a reversed comparison is beyond it.
+understand a sentence: a swapped name or a claim credited to someone else is beyond it.
 """
 import json, os, re, subprocess, sys, zipfile
 from bisect import bisect_left
@@ -29,8 +29,9 @@ SCALE = {"hundred": 1e2, "thousand": 1e3, "k": 1e3, "million": 1e6, "mn": 1e6, "
 CURRENCY = {"r": "ZAR", "zar": "ZAR", "rand": "ZAR", "rands": "ZAR", "$": "$", "us$": "USD", "usd": "USD", "n$": "NAD", "a$": "AUD", "c$": "CAD",
             "€": "EUR", "eur": "EUR", "euro": "EUR", "euros": "EUR", "£": "GBP", "gbp": "GBP", "pounds": "GBP", "₹": "INR", "inr": "INR",
             "rs": "INR", "rs.": "INR", "rupees": "INR", "¥": "JPY", "dollars": "$", "ksh": "KES", "kes": "KES", "₦": "NGN", "ngn": "NGN", "chf": "CHF", "yen": "JPY", "jpy": "JPY", "yuan": "CNY", "naira": "NGN", "shillings": "KES", "francs": "CHF", "kroner": "KR", "kronor": "KR", "krona": "KR", "krone": "KR", "kr": "KR", "sek": "KR", "nok": "KR", "dkk": "KR", "pesos": "PESO", "reais": "BRL", "brl": "BRL", "r$": "BRL", "aed": "AED", "sgd": "SGD", "s$": "SGD", "hk$": "HKD", "zł": "PLN", "pln": "PLN", "won": "KRW", "₩": "KRW", "baht": "THB", "฿": "THB"}
-UNITS = ("working day|business day|calendar day|day|week|fortnight|month|year|hour|minute|second|km|kilometre|kilometer|metre|meter|mile|mg|ml|kg|gram|litre|liter|"
-         "tonne|ton|gb|mb|tb|kb|ms|point|page|word|copy|copies|unit|seat|person|people|trip|session|night")
+UNITS = ("working day|business day|calendar day|day|week|fortnight|month|year|hour|minute|second|kilometre|kilometer|metre|meter|mile|gram|litre|liter|"
+         "tonne|ton|point|page|word|copy|copies|unit|seat|person|people|trip|session|night")
+TECH = r"(?-i:MB/s|Mb/s|GB/s|Gb/s|KB/s|kB/s|Mbps|Gbps|kbps|KiB|MiB|GiB|TiB|kB|KB|MB|GB|TB|PB|Kb|Mb|Gb|ms|µs|us|ns|secs?|s|mins?|hrs?|h|px|rem|em|pt|°C|°F|kWh|kW|MW|W|V|mA|Hz|kHz|MHz|GHz|rpm|rps|qps|cm|mm|km|m|mg|µg|mcg|kg|g|mL|ml|L|dB)(?![\w/])"
 WORDNUM = r"(?:(?:%s|%s|hundred|thousand|million|billion)(?:[ -]|\b)(?:and )?)+" % ("|".join(sorted(ONES, key=len, reverse=True)), "|".join(TENS))
 NUM = r"\d{1,3}(?:[ \u00a0\u202f'’]\d{3})+(?:[.,]\d+)?(?!\d)|\d+(?:[.,]\d+)*"
 CUR_PRE = r"(?:US\$|N\$|A\$|C\$|S\$|HK\$|R\$|[$€£₹¥₦₩฿]|\b(?:ZAR|USD|EUR|GBP|INR|KES|KSh|NGN|CHF|JPY|SEK|NOK|DKK|AED|SGD|BRL|PLN|kr|Rs\.?)\s?|\bR\s?(?=\d))"
@@ -55,7 +56,7 @@ TOKEN = re.compile(r"""
  |(?P<wmoney>(?P<n3>%(WORDNUM)s)\s?(?P<c3>%(CUR_POST)s)(?!\w))
  |(?P<quarter>\bQ[1-4]\b|\b(?:first|second|third|fourth)\ quarter\b)
  |(?P<version>\bv?\d+(?:\.\d+){2,}\b)
- |(?P<num>(?P<nn>%(NUM)s)(?:[ ](?P<g3>thousand|million|billion|lakh|crore)\b)?(?:[ -]?(?P<u1>(?:%(UNITS)s)s?)\b)?)
+ |(?P<num>(?P<nn>%(NUM)s)(?:[ ](?P<g3>thousand|million|billion|lakh|crore)\b)?(?:[ -]?(?:(?P<u1>(?:%(UNITS)s)s?)\b|(?P<u3>%(TECH)s)))?)
  |(?P<word>\b(?P<wn>%(WORDNUM)s)(?:[ -]?(?P<u2>(?:%(UNITS)s)s?)\b)?)
  |(?P<wday>\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b)
 """ % globals(), re.I | re.X)
@@ -92,10 +93,15 @@ CLASSES = [
 ]
 CLASS_RE = re.compile("|".join(r"(?P<c%d>(?<![\w'’])(?:%s)(?!\w)|%s)" % (i, p, r"(?<=\w)n['’]t\b" if n == "negative" else r"(?<=\w)['’]ll\b" if n == "certain" else r"(?!)")
                                for i, (n, p) in enumerate(CLASSES)), re.I)
+OPPOSITES = [(r"enabl(?:e|es|ed|ing)", r"disabl(?:e|es|ed|ing)"), (r"true", r"false"), (r"includ(?:es?|ed|ing)|inclusive", r"exclud(?:es?|ed|ing)|exclusive"),
+             (r"increas(?:e|es|ed|ing)|r(?:ise|ises|ose|isen|ising)|gr(?:ew|own|owth)", r"decreas(?:e|es|ed|ing)|f(?:all|alls|ell|allen|alling)|drop(?:s|ped)?|declin(?:e|es|ed|ing)"),
+             (r"accept(?:s|ed)?|approv(?:e|es|ed)", r"reject(?:s|ed)?|refus(?:e|es|ed)"), (r"refundable", r"non-?refundable"), (r"credit(?:s|ed)?", r"debit(?:s|ed)?")]
 STRENGTH = ("possible", "likely", "unlikely", "advised", "intended", "required", "certain")
 DENIAL = ("negative", "barred", "exception", "only", "unlikely")
 SOFT_NO = re.compile(r"\b(?:un(?:able|available|paid|signed|confirmed|known|changed|affected|approved|resolved|clear)|refus\w+|declin\w+|fail(?:s|ed)? to|lack(?:s|ed|ing)?|absen\w+|missing|free of|outstanding|void|exclud\w+|avoid\w*|neither|stop\w*|(?:still|yet) to(?: be)?)\b", re.I)
-SKIP = re.compile(r"```.*?```|~~~.*?~~~|https?://\S+|\]\([^)\s]+\)|<!--.*?-->|^[ \t]*\d{1,2}[.)](?=\s)", re.S | re.M)
+FENCED = re.compile(r"```.*?```|~~~.*?~~~|`[^`\n]+`", re.S)
+LINK = re.compile(r"https?://[^\s)>\]\"']+")
+SKIP = re.compile(r"https?://\S+|^#+[ \t]+\d+(?:\.\d+)*\.?(?=\s)|\]\([^)\s]+\)|<!--.*?-->|^[ \t]*\d{1,2}[.)](?=\s)", re.S | re.M)
 
 
 def words_to_number(text):
@@ -122,7 +128,7 @@ def figure(text, money=False):
     except ValueError: return None
 
 
-FRACTIONS = [(r"three[- ]quarters? of an hour", ("figure", (45.0, "minute", 45.0))), (r"half an hour|half[- ]hour", ("figure", (30.0, "minute", 30.0))), (r"(?:a )?quarter of an hour", ("figure", (15.0, "minute", 15.0))),
+FRACTIONS = [(r"three[- ]quarters? of an hour", ("figure", (2700.0, "second", 45.0))), (r"half an hour|half[- ]hour", ("figure", (1800.0, "second", 30.0))), (r"(?:a )?quarter of an hour", ("figure", (900.0, "second", 15.0))),
              (r"half(?! an? )", ("percentage", 50.0)), (r"(?:a|one) year and a half|one and a half years|a year and six months|eighteen months", ("figure", (18.0, "month", 18.0))), (r"(?:a|one) fortnight", ("figure", (14.0, "day", 1.0))),
              (r"a (day|week|month|year)|an (hour)", None), (r"(?:a )?dozen", ("figure", (12.0, "", 12.0))), (r"twice|double[sd]?", ("figure", (2.0, "", 2.0)))]
 
@@ -141,6 +147,9 @@ def quiet_facts(text):
 
 def lasting(v, u):
     """24 months is two years, and 14 days is two weeks."""
+    u = {"s": "second", "sec": "second", "secs": "second", "min": "minute", "mins": "minute", "h": "hour", "hr": "hour", "hrs": "hour", "mL": "ml", "kB": "KB", "mcg": "µg", "us": "µs"}.get(u, u)
+    clock = {"second": 1, "minute": 60, "hour": 3600, "ms": 0.001, "µs": 1e-6, "ns": 1e-9}
+    if u in clock: return (round(v * clock[u], 10), "second", v)
     if u == "year": return (round(v * 12, 4), "month", v)
     if u in ("week", "fortnight"): return (v * (14 if u == "fortnight" else 7), "day", v)
     return (v, u, v)
@@ -157,8 +166,8 @@ def month(m): return MONTHS[m.lower().strip(".")[:3]]
 def facts(text):
     """Every fact in reading order: (kind, key, shown, offset)."""
     blank = lambda m: re.sub(r"[^\n]", " ", m.group(0))
+    out = [("link", m.group(0).rstrip(".,;"), m.group(0).rstrip(".,;"), m.start()) for m in LINK.finditer(text)]
     text = SKIP.sub(blank, text)
-    out = []
     counted = re.sub(r"\b(?:three[- ]quarters?|two[- ]thirds|one[- ](?:quarter|third))\b", blank, text, flags=re.I)
     for m in TOKEN.finditer(counted):
         g, kind, shown, at = m.groupdict(), m.lastgroup, m.group(0).strip(" ,-"), m.start()
@@ -191,7 +200,7 @@ def facts(text):
         elif g["version"]: kind, key = "version", g["version"].lower().lstrip("v")
         elif g["num"]:
             v = figure(g["nn"])
-            kind, key = "figure", (None, "", None) if v is None else lasting(round(v * SCALE.get((g["g3"] or "").lower(), 1), 4), unit(g["u1"]))
+            kind, key = "figure", (None, "", None) if v is None else lasting(round(v * SCALE.get((g["g3"] or "").lower(), 1), 4), unit(g["u1"]) or g["u3"] or "")
         elif g["word"]:
             v, u = words_to_number(g["wn"]), unit(g["u2"])
             if v is None or v == 1 and not u or v == 0: continue
@@ -204,8 +213,12 @@ def facts(text):
             key = (key[0], less(key[1])) if kind == "amount" else less(key) if kind == "percentage" else (less(key[0]), key[1], less(key[2]))
             shown, at = "-" + shown, at - 1
         out.append((kind, key, shown, at))
-    for m in CLASS_RE.finditer(text): out.append(("wording", CLASSES[int(m.lastgroup[1:])][0], m.group(0).strip(), m.start()))
-    for m in re.finditer(r"\b(and|or)\b(?! (?:all |any )?(?:later|older|more|fewer|less|above|below|newer|longer|under|over|so|earlier|younger)\b)", text, re.I): out.append(("joint", m.group(1).lower(), m.group(1), m.start()))
+    for group in OPPOSITES:
+        for side, words in enumerate(group):
+            for m in re.finditer(r"\b(?:%s)\b" % words, text, re.I): out.append(("opposite", (group, side), m.group(0), m.start()))
+    words = FENCED.sub(blank, text)     # settings are compared in code, and wording is not
+    for m in CLASS_RE.finditer(words): out.append(("wording", CLASSES[int(m.lastgroup[1:])][0], m.group(0).strip(), m.start()))
+    for m in re.finditer(r"\b(and|or)\b(?! (?:all |any )?(?:later|older|more|fewer|less|above|below|newer|longer|under|over|so|earlier|younger)\b)", words, re.I): out.append(("joint", m.group(1).lower(), m.group(1), m.start()))
     for m in re.finditer(r"\b(?:per |each |every |an? )(minute|hour|day|night|week|month|quarter|year|annum)\b|\b(hourly|daily|nightly|weekly|monthly|quarterly|yearly|annual(?:ly)?)\b", text, re.I): out.append(("rate", PERIOD[(m.group(1) or m.group(2)).lower()], m.group(0), m.start()))
     for m in re.finditer(r"\b(?:an?|one|two|three|four|five|seven|nine)[- ](?:third|quarter|fifth|sixth|eighth|tenth)s?\b(?= of (?:the|all|our|its|their|every)\b)", text, re.I):
         for n, k in quiet_facts(m.group(0)): out.append(("fraction", k, m.group(0), m.start()))
@@ -277,12 +290,44 @@ def compare(before, after):
     part = lambda fs, lo, hi: fs[bisect_left(starts[id(fs)], lo):bisect_left(starts[id(fs)], hi)]
     for (a1, a2), (b1, b2) in blocks(ta, tb):
         pa, pb = part(fa, a1, a2), part(fb, b1, b2)
-        if pa or pb: found += compare_part(pa, pb, ta, tb, everywhere, ta[a1:a2], tb[b1:b2])
+        if pa or pb and ta[a1:a2].strip(): found += compare_part(pa, pb, ta, tb, everywhere, ta[a1:a2], tb[b1:b2])
     seen, out = set(), []
     for f in sorted(found, key=lambda f: (f["at"] < 0, f["at"])):
         k = (f["kind"], f["was"], f["now"], f["line"])
         if k not in seen: seen.add(k); out.append({x: y for x, y in f.items() if x != "at"})
     return out
+
+
+def swapped(fa, fb, ta, tb):
+    """Two figures of one kind that stand on both sides, each now beside the other one's label."""
+    kinds = ("amount", "percentage", "date", "time", "figure")
+    def labels(fs, text):
+        out = []
+        for kind in kinds:
+          rows = [f for f in fs if f[0] == kind]
+          for i, f in enumerate(rows):
+              lo = max(f[3] - 60, rows[i - 1][3] + len(rows[i - 1][2]) if i else 0); hi = min(f[3] + len(f[2]) + 60, rows[i + 1][3] if i + 1 < len(rows) else len(text))
+              left, right = text[lo:f[3]], text[f[3] + len(f[2]):hi]
+              left, right = re.split(r"[.;\n](?:\s|$)", left)[-1], re.split(r"[.;\n](?:\s|$)", right)[0]
+              word = lambda t: {w.lower()[:5] for w in re.findall(r"[A-Za-z]{3,}|\bto\b", t)} - {"the", "and", "with", "per", "was", "were", "are", "our", "that", "this", "will", "of"}
+              out.append((f, word(left), word(right) | word(f[2])))
+        return out
+    alike = lambda x, y, kind: x[2] == y[2] if kind == "figure" else same(x, y, kind)
+    la, lb = labels(fa, ta), labels(fb, tb)
+    if len(la) > 60 or len(lb) > 60: return []
+    once = lambda rows, f: sum(g[0][0] == f[0] and alike(g[0][1], f[1], f[0]) for g in rows) == 1
+    done, out = set(), []
+    for i, (f, fl, fr) in enumerate(la):
+        for g, gl, gr in la[i + 1:]:
+            if f[0] != g[0] or alike(f[1], g[1], f[0]) or not (once(la, f) and once(la, g) and once(lb, f) and once(lb, g)): continue
+            f2 = next(x for x in lb if x[0][0] == f[0] and alike(x[0][1], f[1], f[0])); g2 = next(x for x in lb if x[0][0] == g[0] and alike(x[0][1], g[1], g[0]))
+            fit = lambda l, r, x: len((l | r) & (x[1] | x[2]))
+            # Words that both labels share say nothing about which figure belongs where.
+            both = (fl | fr) & (gl | gr)
+            own = fit(fl - both, fr - both, f2) + fit(gl - both, gr - both, g2); cross = fit(fl - both, fr - both, g2) + fit(gl - both, gr - both, f2)
+            k = (f[0], str(f[1]), str(g[1]))
+            if cross >= 2 and cross > own + 1 and k not in done: done.add(k); out.append((f[2] + " / " + g[2], g[2] + " / " + f[2], min(f2[0][3], g2[0][3])))
+    return out[:4]
 
 
 def compare_part(fa, fb, ta, tb, everywhere, pa, pb):
@@ -324,6 +369,15 @@ def compare_part(fa, fb, ta, tb, everywhere, pa, pb):
         pair(kind, gone, new, lone_gone=kind != "weekday", lone_new=kind != "weekday")
     ra, rb = [f for f in fa if f[0] == "rate"], [f for f in fb if f[0] == "rate"]
     pair("rate", [f for f in ra if f[1] not in {g[1] for g in rb}], [f for f in rb if f[1] not in {g[1] for g in ra}], False, False)
+    la, lb = [f for f in fa if f[0] == "link"], [f for f in fb if f[0] == "link"]
+    pair("link", [f for f in la if f[1] not in {g[1] for g in lb}], [f for f in lb if f[1] not in {g[1] for g in la}], False, False)
+    denied = lambda fs: sum(f[0] == "wording" and f[1] in ("negative", "barred") for f in fs)
+    if denied(fa) == denied(fb):
+        for group in OPPOSITES:
+            sides = [[[f for f in fs if f[0] == "opposite" and f[1] == (group, side)] for side in (0, 1)] for fs in (fa, fb)]
+            for was, now in ((0, 1), (1, 0)):
+                if len(sides[0][was]) > len(sides[1][was]) and len(sides[0][now]) < len(sides[1][now]): add("opposite", sides[0][was][0], sides[1][now][0])
+    for x, y, where in swapped(fa, fb, ta, tb): found.append({"kind": "swapped", "was": x, "now": y, "line": tb.count("\n", 0, where) + 1, "near": re.sub(r"\s+", " ", tb[max(0, where - 38):where + 50]).strip(), "at": where})
     za, zb = [f for f in fa if f[0] == "fraction"], [f for f in fb if f[0] == "fraction"]
     values = lambda fs, t: {f[1] for f in fs if f[0] in ("percentage", "fraction")} | {k for n, k in quiet_facts(t) if n == "percentage"}
     pair("fraction", [f for f in za if f[1] not in values(fb, pb)], [f for f in zb if f[1] not in values(fa, pa)], False, False)
@@ -388,6 +442,7 @@ def firm(f):
 
 
 def say(f):
+    if f["kind"] == "swapped": return " and ".join(f["was"].split(" / ")) + "  changed places"
     if f["was"] and f["now"]: what = "%s  ->  %s" % (f["was"], f["now"])
     elif f["was"]: what = "%s  is gone" % f["was"]
     else: what = "%s  is new" % f["now"]
@@ -396,7 +451,9 @@ def say(f):
 
 def read(path):
     if path.lower().endswith(".docx"):
-        with zipfile.ZipFile(path) as z: xml = z.read("word/document.xml").decode("utf-8")
+        with zipfile.ZipFile(path) as z:
+            parts = ["word/document.xml"] + sorted(n for n in z.namelist() if re.fullmatch(r"word/(?:footnotes|endnotes|header\d*|footer\d*)\.xml", n))
+            xml = "\n".join(z.read(n).decode("utf-8") for n in parts)
         text = re.sub(r"<w:del\b.*?</w:del>", "", xml, flags=re.S)
         text = re.sub(r"<w:tab\b[^>]*/>", "\t", re.sub(r"</w:p>|<w:br\b[^>]*/>", "\n", text))
         text = re.sub(r"<[^>]+>", "", text)
@@ -408,7 +465,9 @@ def read(path):
 def committed(ref, path):
     folder, name = os.path.split(os.path.abspath(path))
     r = subprocess.run(["git", "-C", folder, "show", "%s:./%s" % (ref, name)], capture_output=True)
-    if r.returncode: raise ValueError("git has no %s at %s" % (name, ref))
+    if r.returncode:
+        if subprocess.run(["git", "-C", folder, "rev-parse", "--verify", "-q", ref + "^{commit}"], capture_output=True).returncode: raise ValueError("%s is not in a git repository that has %s" % (name, ref))
+        return None
     return r.stdout.decode("utf-8")
 
 
@@ -450,13 +509,17 @@ def main(args):
     as_json = "--json" in args
     strict = "--strict" in args
     args = [a for a in args if a not in ("--json", "--strict")]
-    if not args or args[0] in ("-h", "--help"): print(__doc__.strip()); return 0 if args else 2
+    if not args or "-h" in args or "--help" in args: print(__doc__.strip()); return 0 if args else 2
     try:
         if args[0] == "--git":
             rest = args[1:]
             if not rest: raise ValueError("name a file after --git")
             ref = "HEAD" if len(rest) == 1 or os.path.exists(rest[0]) else rest.pop(0)
-            jobs = [(p, committed(ref, p), read(p)) for p in rest]
+            jobs = []
+            for p in rest:
+                old = committed(ref, p)
+                if old is None: print("changed_facts: %s is new since %s, so there is nothing to compare" % (p, ref), file=sys.stderr)
+                else: jobs.append((p, old, read(p)))
         elif len(args) == 2: jobs = [(args[1], read(args[0]), read(args[1]))]
         else: raise ValueError("give two files, or --git and a file")
     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
@@ -477,4 +540,7 @@ def main(args):
     return 1 if any(f["changed"] or strict for f in results) else 0
 
 
-if __name__ == "__main__": sys.exit(main(sys.argv[1:]))
+if __name__ == "__main__":
+    try: code = main(sys.argv[1:]); sys.stdout.flush()
+    except BrokenPipeError: os.dup2(os.open(os.devnull, os.O_WRONLY), 1); code = 1     # the reader, such as head, has seen enough
+    sys.exit(code)

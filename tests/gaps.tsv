@@ -1,0 +1,18 @@
+changed	We request $50,000 for staff, $30,000 for travel.	We request $30,000 for staff, $50,000 for travel.
+changed	$50,000 in year one and $30,000 in year two.	$30,000 in year one and $50,000 in year two.
+changed	We need 3 staff for 12 months.	We need 12 staff for 3 months.
+changed	Use rose from 20% to 35%.	Use fell from 35% to 20%.
+changed	Fees are R900 including VAT.	Fees are R900 excluding VAT.
+changed	Latency stays under 200 ms.	Latency stays under 200 s.
+changed	The TTL is 60s.	The TTL is 60ms.
+changed	Wait 5 s.	Wait 5 min.
+changed	Use 16 GiB.	Use 16 MiB.
+changed	Reads run at 100 MB/s.	Reads run at 100 Mb/s.
+changed	```\ntimeout: 30\n```	```\ntimeout: 3\n```
+changed	See https://example.com/v1 now.	See https://example.com/v2 now.
+changed	The flag is enabled by default.	The flag is disabled by default.
+silent	## 2. Plan\nText.	## 3. Plan\nText.
+silent	Text one.	Text one.\n\n## Rollout\n\nStage 1 takes 5 days.
+silent	Travel costs R500 and food costs R900.	Food costs R900 and travel costs R500.
+silent	It takes 90 minutes.	It takes 1.5 hours.
+silent	The call lasts 30 min.	The call lasts half an hour.

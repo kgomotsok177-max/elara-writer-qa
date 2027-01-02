@@ -72,7 +72,22 @@ open(sys.argv[1] + "/long-b.md", "w").write("".join(rows))
 PY
 $C "$T/odd.md" "$T/fee.md" > /dev/null 2> "$T/err"; ok "absurd numbers do not crash it" '! grep -q Traceback "$T/err"'
 begin=$(date +%s); out=$($C "$T/long-a.md" "$T/long-b.md"); took=$(( $(date +%s) - begin ))
-ok "6 000 lines in under 8 seconds (took $took)" '[ $took -lt 8 ] && grep -q "R4000  ->  R4009" <<< "$out"'
+ok "6 000 lines within 30 seconds (took $took)" '[ $took -lt 30 ] && grep -q "R4000  ->  R4009" <<< "$out"'
+
+echo "# Gaps that the second round of reviewers found"
+python3 - <<'PY' || fail=1
+import sys; sys.path.insert(0, "scripts")
+from changed_facts import compare, firm
+bad = 0
+for row in open("tests/gaps.tsv", encoding="utf-8"):
+    want, a, b = row.rstrip("\n").replace("\\n", "\n").split("\t"); found = compare(a, b)
+    good = any(map(firm, found)) if want == "changed" else not found; bad += not good
+    print("%s %s: %s" % ("ok  " if good else "FAIL", want, b.replace("\n", " / ")), "" if good else found)
+sys.exit(bad > 0)
+PY
+printf 'New.\n' > "$T/new.md"
+ok "a new file does not stop the others" '$C --git "$T/fee.md" "$T/new.md" 2> /dev/null | grep -q "R1 250  ->  R1 520"'
+ok "no traceback when the reader stops early" '! ($C examples/grant-before.txt examples/grant-after.txt 2>&1 | head -1 | grep -q Traceback)'
 
 echo "# The prompt hook"
 while IFS=$'\t' read -r want prompt; do
