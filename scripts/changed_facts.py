@@ -247,7 +247,7 @@ def sentences(text):
     return [(a, b) for a, b in zip(edges, edges[1:]) if text[a:b].strip()]
 
 
-def plain(text, span): return " ".join(re.findall(r"\w+|[^\w\s]", text[span[0]:span[1]].lower()))
+def plain(text, span): return " ".join(re.findall(r"\w+|[^\w\s]", text[span[0]:span[1]]))
 
 
 def moved(ta, tb):
@@ -321,10 +321,10 @@ def swapped(fa, fb, ta, tb):
         for g, gl, gr in la[i + 1:]:
             if f[0] != g[0] or alike(f[1], g[1], f[0]) or not (once(la, f) and once(la, g) and once(lb, f) and once(lb, g)): continue
             f2 = next(x for x in lb if x[0][0] == f[0] and alike(x[0][1], f[1], f[0])); g2 = next(x for x in lb if x[0][0] == g[0] and alike(x[0][1], g[1], g[0]))
-            fit = lambda l, r, x: len((l | r) & (x[1] | x[2]))
+            fit = lambda l, r, x: len(l & x[1]) + len(r & x[2])
             # Words that both labels share say nothing about which figure belongs where.
-            both = (fl | fr) & (gl | gr)
-            own = fit(fl - both, fr - both, f2) + fit(gl - both, gr - both, g2); cross = fit(fl - both, fr - both, g2) + fit(gl - both, gr - both, f2)
+            bl, br = fl & gl, fr & gr
+            own = fit(fl - bl, fr - br, f2) + fit(gl - bl, gr - br, g2); cross = fit(fl - bl, fr - br, g2) + fit(gl - bl, gr - br, f2)
             k = (f[0], str(f[1]), str(g[1]))
             if cross >= 2 and cross > own + 1 and k not in done: done.add(k); out.append((f[2] + " / " + g[2], g[2] + " / " + f[2], min(f2[0][3], g2[0][3])))
     return out[:4]
