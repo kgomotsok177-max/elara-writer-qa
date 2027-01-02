@@ -12,7 +12,7 @@ You write. Elara Shakespeare QA guides you and checks facts. Do not hand the dra
 | Request | What to do |
 |---|---|
 | New short text, such as a message, email, caption or note | Write it with this guide and deliver it. No tool call is needed. |
-| Edit of text the author supplied | Edit it yourself. If it carries names, dates, amounts, conditions or degrees of certainty, call `check_revision` once with the original as `source` and your edit as `candidate`. |
+| Edit of text the author supplied | Edit it yourself. If it carries names, dates, amounts, conditions or degrees of certainty, compare it once with the original. Use `check_revision` (original as `source`, your edit as `candidate`) when the user has asked for the Elara service or agreed to it in this conversation. Otherwise compare them yourself and offer the check in one line. |
 | "What is wrong with this?" | Call `audit_text` once, then give your own judgement. |
 | Formal approval, a hosted rewrite, or a consequential legal, academic or evidential document | Read [references/full-method.md](references/full-method.md) and follow it. |
 
