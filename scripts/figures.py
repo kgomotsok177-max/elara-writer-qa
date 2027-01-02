@@ -13,7 +13,7 @@ CURRENCY = {name: row.split()[0] for row in """ZAR r rand rands zar|USD us$ usd|
 INR ₹ inr rs rs. rupees|JPY ¥ jpy yen|KES ksh kes shillings|NGN ₦ ngn naira|CHF chf francs|BRL r$ brl reais|AED aed|SGD s$ sgd|HKD hk$|PLN zł pln|KRW ₩ won|THB ฿ baht
 KR kr sek nok dkk kroner kronor krona krone""".replace("\n", "|").split("|") for name in row.split()[1:]}
 UNITS = ("square metre|square meter|square foot|square feet|millisecond|microsecond|working day|business day|calendar day|day|week|fortnight|month|year|hour|minute|second|kilometre|kilometer|metre|meter|mile|gram|litre|liter|"
-         "tonne|ton|page|word|copy|copies|seat|person|people|night|inch|inche|foot|feet|teaspoon|tablespoon|tsp|tbsp|cup").replace(" ", "[ ]")     # TOKEN ignores a bare space
+         "tonne|ton|page|word|copy|copies|seat|person|people|night|gallon|pint|ounce|inch|inche|foot|feet|teaspoon|tablespoon|tsp|tbsp|cup").replace(" ", "[ ]")     # TOKEN ignores a bare space
 TECH = r"(?-i:mg/mL|µg/mL|mg/L|µg/L|mg/kg|MB/s|Mb/s|GB/s|Gb/s|KB/s|kB/s|Mbps|Gbps|kbps|KiB|MiB|GiB|TiB|kB|KB|MB|GB|TB|PB|Kb|Mb|Gb|ms|µs|us|ns|secs?|s|mins?|hrs?|h|px|rem|em|pt|°C|°F|kWh|kW|MW|W|V|mA|Hz|kHz|MHz|GHz|rpm|rps|qps|cm|mm|km|m|mg|µg|mcg|kg|g/L|g|mL|ml|cl|L|dB|lbs?|oz|ft)(?![\w/])"
 WORDNUM = r"(?:(?:%s|%s|hundred|thousand|million|billion)(?:[ -]|\b)(?:(?<=hundred[ ])and[ ]|(?<=thousand[ ])and[ ])?)+" % ("|".join(sorted(ONES, key=len, reverse=True)), "|".join(TENS))
 NUM = r"\d{1,3}(?:[ \u00a0\u202f'’]\d{3})+(?:[.,]\d+)?(?!\d)|\d+(?:[.,]\d+)*"
@@ -25,8 +25,8 @@ TOKEN = re.compile(r"""
   (?P<iso>\b(?:19|20)\d\d-\d\d-\d\d\b)
  |(?P<slash>\b\d{1,2}/\d{1,2}/(?:\d{4}|\d\d)\b)
  |(?P<dmy>\b(?P<d1>\d{1,2}|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)(?:st|nd|rd|th)?(?:\ day)?\s+(?:of\s+)?(?P<m1>%(MON)s)(?:,?\s+(?P<y1>(?:19|20)\d\d)\b)?)
- |(?P<mdy>\b(?=(?-i:[A-Z])|(?!ma[ry]))(?P<m2>%(MON)s)\s+(?P<d2>\d{1,2})(?:st|nd|rd|th)?\b(?!:)(?:,?\s+(?P<y2>(?:19|20)\d\d)\b)?)
- |(?P<my>\b(?=(?-i:[A-Z])|(?!ma[ry]))(?P<m3>%(MON)s)\s+(?P<y3>(?:19|20)\d\d)\b)
+ |(?P<mdy>\b(?=(?-i:[A-Z])|(?!ma[ry])|(?<=\bon\ )|(?<=\bby\ )|(?=[a-z]+\s+(?:\d{1,2},?\s+)?(?:19|20)\d\d\b))(?P<m2>%(MON)s)\s+(?P<d2>\d{1,2})(?:st|nd|rd|th)?\b(?!:)(?:,?\s+(?P<y2>(?:19|20)\d\d)\b)?)
+ |(?P<my>\b(?=(?-i:[A-Z])|(?!ma[ry])|(?<=\bon\ )|(?<=\bby\ )|(?=[a-z]+\s+(?:\d{1,2},?\s+)?(?:19|20)\d\d\b))(?P<m3>%(MON)s)\s+(?P<y3>(?:19|20)\d\d)\b)
  |(?P<time>\b(?P<h>\d{1,2})(?:[:h](?P<mi>\d\d)|\.(?P<mi2>\d\d)(?=\s?[ap]\.?m))?\s?(?P<ap>[ap]\.?m\b\.?)|\b(?P<h2>\d{1,2})[:h](?P<mi3>\d\d)\b|\b(?P<noon>noon|midday|midnight)\b)
  |(?P<pct>(?P<pn>%(NUM)s|%(WORDNUM)s)\s?(?:%%|percent\b|per\ cent\b))
  |(?P<money>(?P<c1>%(CUR_PRE)s)(?P<n1>%(NUM)s)(?:[ ]?(?P<g1>%(MAG)s))?|(?P<n2>%(NUM)s)(?:[ ]?(?P<g2>%(MAG)s))?\s?(?P<c2>%(CUR_POST)s)(?!\w))
@@ -56,7 +56,7 @@ def figure(text, money=False):
     except ValueError: return None
 
 FRACTIONS = [(r"three[- ]quarters? of an hour", ("figure", (2700.0, "second", 45.0))), (r"half an hour|half[- ]hour", ("figure", (1800.0, "second", 30.0))), (r"(?:a )?quarter of an hour", ("figure", (900.0, "second", 15.0))),
-             (r"half(?! an? )", ("percentage", 50.0)), (r"(?:a|one) year and a half|one and a half years|a year and six months|eighteen months", ("figure", (18.0, "month", 18.0))), (r"(?:one|an hour) and a half(?: hours?)?|ninety minutes", ("figure", (5400.0, "second", 1.5))), (r"(?:a|one) fortnight", ("figure", (14.0, "day", 1.0))),
+             (r"(?<!and a )half(?! an? )", ("percentage", 50.0)), (r"(?:a|one) year and a half|one and a half years|a year and six months|eighteen months", ("figure", (18.0, "month", 18.0))), (r"(?:one|an hour) and a half(?: hours?)?|ninety minutes", ("figure", (5400.0, "second", 1.5))), (r"(?:a|one) fortnight", ("figure", (14.0, "day", 1.0))),
              (r"a (day|week|month|year)|an (hour)", None), (r"(?:a )?dozen", ("figure", (12.0, "", 12.0))), (r"twice|double[sd]?", ("figure", (2.0, "", 2.0)))]
 
 def lasting(v, u):
@@ -75,7 +75,7 @@ def said(text):
     out = [f or ("figure", lasting(1.0, next(g for g in m.groups() if g).lower())) for p, f in FRACTIONS for m in re.finditer(r"\b(?:%s)\b" % p, text, re.I)]
     for m in re.finditer(r"\b(an?|one|two|three|four|five|seven|nine)[- ](third|quarter|fifth|sixth|eighth|tenth)s?\b", text, re.I):
         out.append(("percentage", round((ONES.get(m.group(1).lower()) or 1) / (4 if m.group(2).lower() == "quarter" else ORDINALS[m.group(2).lower()]) * 100, 2)))
-    for m in re.finditer(r"\b(%s)\b" % "|".join(ORDINALS), text, re.I): out.append(("figure", (float(ORDINALS[m.group(1).lower()]), "", float(ORDINALS[m.group(1).lower()]))))
+    for m in re.finditer(r"\b(%s)\b(?= (?:day|of)\b|[.,;)]|$)" % "|".join(ORDINALS), text, re.I): out.append(("figure", (float(ORDINALS[m.group(1).lower()]), "", float(ORDINALS[m.group(1).lower()]))))
     for m in re.finditer(r"(%s) ?\d[\d.,]* ?[-\u2013] ?(\d[\d.,]*)(?: ?(%s))?" % (CUR_PRE, MAG), text, re.I):
         out.append(("amount", (CURRENCY.get(m.group(1).strip().lower()), round((figure(m.group(2), True) or 0) * SCALE.get((m.group(3) or "").lower(), 1), 4))))
     return out
