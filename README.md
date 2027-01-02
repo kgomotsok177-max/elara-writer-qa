@@ -28,10 +28,29 @@ The assistant does the writing, and Elara Shakespeare QA guides it and checks fa
 
 To switch the hook off, set the environment variable `ELARA_WRITER_HOOK=off` before starting Claude Code, or disable the plugin.
 
+## Check that an edit kept your figures
+
+```
+python3 scripts/changed_figures.py before.txt after.txt
+```
+
+It names the figures, amounts, percentages, dates and times that an edit replaced with others, and the line each is on:
+
+```
+line 2    amount     R1 250  ->  R1 520
+```
+
+It needs Python 3.9 or later, no account and no connection. The same value written another way is not a change: 24 months and two years, 3 pm and 15:00.
+
+It does not judge wording. A "may" that became "will" passes in silence, so read the edit as well, or ask for `check_revision`.
+
+**How often is it right?** An AI model that had not seen the tool wrote 120 edits, and we scored them once, on 2 January 2027. It named 54 of the 60 replaced figures and wrongly flagged 5 of the 60 other edits. An earlier version, on an earlier set, named 53 of 60 and flagged 1. Those are the first scores. We fixed some of the misses afterwards, so a run today gives a better number, which proves nothing. See the mistakes with `python3 tests/figures_score.py tests/figures-unseen-2.jsonl --show`. The [limits](specs/003-changed-figures/spec.md#limits) are written down.
+
 ## Where your text goes
 
 | What you use | What leaves your computer |
 |---|---|
+| `changed_figures.py` | Nothing |
 | The prompt hook | Nothing. When you ask for an edit of prose, it tells Claude to follow the writing guide, and to send your text to the Elara service only if you ask or agree |
 | `check_revision`, `audit_text`, or `get_writing_rules` with your text | The text you submit goes to the Elara service. While your account has AI credits, it also passes through Floot AI to a model provider |
 | A hosted rewrite | The same. The result can be collected for up to 60 minutes and is deleted some time after that |
